@@ -242,7 +242,7 @@ namespace ui
     void GuiManager::onMouseLeftClick(const Vec2& pos)
     {
         auto uiPos = screenToUiPoint(pos);
-        auto form = getFormAtPos(uiPos);
+        auto form = _mouseLeftClickForm;
         if(form && form->visible())
         {
             //moveToTop(form->name());
@@ -251,6 +251,8 @@ namespace ui
 
             checkEventBreak(form);
         }
+
+        _mouseLeftClickForm = nullptr;
     }
 
     void GuiManager::onMouseRightClick(const Vec2& pos)
@@ -276,19 +278,26 @@ namespace ui
     void GuiManager::onMouseLeftDown(const Vec2& pos)
     {
         _mouseLeftCaptureForm = nullptr;
+        _mouseLeftClickForm = nullptr;
         _mouseLeftDragWidget = nullptr;
 
         auto uiPos = screenToUiPoint(pos);
         auto form = getFormAtPos(uiPos);
         if (form && form->visible())
         {
-            _mouseLeftCaptureForm = form;
-
             //moveToTop(form->name());
             form->onMouseLeftDown(uiPos);
 
             auto widget = form->hoverWidget();
-            if (widget && widget->canDragOut())
+            if (!widget || !widget->acceptEvent())
+            {
+                return;
+            }
+
+            _mouseLeftCaptureForm = form;
+            _mouseLeftClickForm = form;
+
+            if (widget->canDragOut())
             {
                 _mouseLeftDragWidget = widget;
             }
@@ -300,7 +309,7 @@ namespace ui
     void GuiManager::onMouseLeftUp(const Vec2& pos)
     {
         auto uiPos = screenToUiPoint(pos);
-        auto form = _mouseLeftCaptureForm ? _mouseLeftCaptureForm : getFormAtPos(uiPos);
+        auto form = _mouseLeftCaptureForm;
         if(form && form->visible())
         {
             form->onMouseLeftUp(uiPos);
@@ -442,6 +451,7 @@ namespace ui
         if (event.phase == PointerPhase::Cancel)
         {
             _mouseLeftCaptureForm = nullptr;
+            _mouseLeftClickForm = nullptr;
             _mouseLeftDragWidget = nullptr;
             _touchDragging = false;
         }
