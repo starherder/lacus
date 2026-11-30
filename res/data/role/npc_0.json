@@ -46,6 +46,10 @@
     "met": 20,
     "desc": "str:力量,cst:体质,dex:敏捷,met:心智"
   },
+  "bribe":{
+    "count": 10,
+    "item": "item_coin"
+  },
   "skills": [
     "skill_combat"
   ],

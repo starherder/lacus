@@ -573,6 +573,15 @@ namespace game
 			_context->dispatcher().trigger(EvtRoleLevelAlter{role, compBase.lv-1});
 		}
 
+		if (json.contains("bribe"))
+		{
+			auto& bribeJs = json["bribe"];
+			CompBribe bribe;
+			bribe.item = bribeJs.value("item", "");
+			bribe.count = bribeJs.value("count", 0);
+			_context->registry().emplace<CompBribe>(role, bribe);
+		}
+
 		if (json.contains("behavior"))
 		{
 			auto& behavior = json["behavior"];

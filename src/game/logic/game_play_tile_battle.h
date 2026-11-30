@@ -70,7 +70,10 @@ namespace game
 		void unselectAll();
 		void onSelectChange(const EntitySet& selectEntities);
 		bool canSelectEntity(entt::entity entity);
+		bool canControlEntity(entt::entity entity);
 		bool isSelectedEntity(entt::entity entity) const;
+		bool isControlledSelectedEntity(entt::entity entity);
+		entt::entity getControlLeaderEntity();
 		bool hasStepBattleBehavior(entt::entity entity);
 		void setBehaviorTreeEnabled(entt::entity entity, bool enabled);
 

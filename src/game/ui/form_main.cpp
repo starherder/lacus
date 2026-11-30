@@ -3,7 +3,9 @@
 #include "form_scenes.h"
 #include "form_config.h"
 #include "form_start.h"
+#include "form_tip.h"
 
+#include "game/logic/game_play.h"
 #include "game/scene/object_manager.h"
 #include "game/scene/game_camera.h"
 #include "game/scene/game_data.h"
@@ -11,6 +13,9 @@
 #include "game/ui/form_utils.h"
 #include "game/ui/form_scenes.h"
 #include "game/ui/ui_logic_events.h"
+#include "utility/translator.h"
+
+#include <format>
 
 namespace game 
 {
@@ -43,6 +48,25 @@ FormMain::FormMain(const std::string& name, GameContext& context) : FormLogicBas
         btnBag->on_click.connect(this, &FormMain::onShowBag);
     }
 
+    _hlayTools = getWidget<Group>("hlay_tools");
+    _vlayBribe = getWidget<Group>("vlay_bribe");
+    _lblObjIcon = getWidget<Label>("lbl_obj_icon");
+    _lblObjName = getWidget<Label>("lbl_obj_name");
+    _lblObjDesc = getWidget<Label>("lbl_obj_desc");
+    _lblObjLevel = getWidget<Label>("lbl_obj_level");
+    _lblObjRep = getWidget<Label>("lbl_obj_rep");
+    _lblObjStr = getWidget<Label>("lbl_obj_str");
+    _lblObjCst = getWidget<Label>("lbl_obj_cst");
+    _lblObjDex = getWidget<Label>("lbl_obj_dex");
+    _lblObjMet = getWidget<Label>("lbl_obj_met");
+    _lblBribePrice = getWidget<Label>("lbl_bribe_price");
+    _btnBribe = getWidget<Button>("btn_bribe");
+    if (_btnBribe)
+    {
+        _btnBribe->on_click.connect(this, &FormMain::onBribeRole);
+    }
+    hideObjectTools();
+
 /*
     ui::GuiManager::inst().on_drop.connect(this, &FormMain::onDropCard);
 
@@ -66,62 +90,180 @@ FormMain::~FormMain()
 
 void FormMain::onUpdate(float delta)
 {
+    refreshObjectTools();
 }
 
-/*
-void FormMain::onDropCard(ui::GuiManager::DraggingPtr ptr)
-{   
-    if (!ptr || !ptr->dst_group || ptr->src_group != _cardGroup)
+void FormMain::refreshObjectTools()
+{
+    auto selected = _context.gamePlay().getSelectEntity();
+    if (selected != entt::null && !_context.registry().valid(selected))
+    {
+        selected = entt::null;
+    }
+
+    if (selected == _selectedObject)
     {
         return;
     }
 
-    auto index = ptr->widget->getData<int>("index");
-    if (ptr->dst_group != getWidget<Widget>("wgt_scene"))
+    _selectedObject = selected;
+    if (_selectedObject == entt::null ||  !_context.registry().valid(_selectedObject))
     {
-        index = ptr->dst_group == _cardGroup ? _cardGroup->getInsertIndexAt(ptr->drop_screen_pos) : index;
-        _cardGroup->addWidget(ptr->widget, index);
+        hideObjectTools();
         return;
     }
 
-    auto card = dynamic_cast<CardWidget*>(ptr->widget.get());
-    if (!card)
-    {
-        LogError("FormMain::onDropCard: drop item is NOT card.");
-        return;
-    }
-
-    auto cfgid = card->getCfgid();
-    auto handCard = _context.gameData().getHandCard(cfgid);
-    if (!handCard)
-    {
-        return;
-    }
-
-    auto rank = handCard->rank;
-    auto screenPos = ui::GuiManager::inst().uiToScreenPoint(ptr->drop_screen_pos);
-    auto worldPos = _context.camera().screenToWorld(screenPos);
-    auto grid = _context.scene().getGridFromPos(worldPos);
-    auto pos = _context.scene().getGridCenterPos(grid);
-    LogInfo("FormMain::onDropCard at grid ({},{}), pos ({},{})", grid.x, grid.y, pos.x, pos.y);
-
-    auto ent = _context.scene().createObjectInScene(cfgid, pos, CampSide::Gangster);
-    if (!_context.registry().valid(ent))
-    {
-        LogError("FormMain::onDropCard: create actor ({}) failed", cfgid);
-        _cardGroup->addWidget(ptr->widget, index);
-        return;
-    }
-
-    auto pComm = _context.registry().try_get<CompComm>(ent);
-    if (pComm)
-    {
-        pComm->rank = rank;
-    }
-
-    _context.gameData().removeHandCard(cfgid);
+    refreshObjectTools(_selectedObject);
 }
-*/
+
+void FormMain::refreshObjectTools(entt::entity obj)
+{
+    _hlayTools->setVisible(true);
+
+    auto nameId = _context.registry().try_get<CompNameId>(obj);
+    auto comm = _context.registry().try_get<CompComm>(obj);
+    auto base = _context.registry().try_get<CompBaseProp>(obj);
+    auto display = _context.registry().try_get<CompDisplay>(obj);
+
+    if (_lblObjIcon)
+    {
+        _lblObjIcon->setText(display && display->texture ? "" : Trans("ui_obj_icon"));
+        _lblObjIcon->setTexTile(display ? display->texture : nullptr);
+    }
+
+    setLabelText(_lblObjName, nameId ? nameId->name : "");
+    setLabelText(_lblObjDesc, comm ? comm->desc : "");
+    setLabelText(_lblObjLevel, base ? std::vformat(Trans("ui_obj_prop_int_fmt"), std::make_format_args(Trans("LV"), base->lv)) : Trans("LV"));
+    setLabelText(_lblObjRep, base ? std::vformat(Trans("ui_obj_prop_float_fmt"), std::make_format_args(Trans("REP"), base->rep)) : Trans("REP"));
+    setLabelText(_lblObjStr, base ? std::vformat(Trans("ui_obj_prop_float_fmt"), std::make_format_args(Trans("STR"), base->str)) : Trans("STR"));
+    setLabelText(_lblObjCst, base ? std::vformat(Trans("ui_obj_prop_float_fmt"), std::make_format_args(Trans("CST"), base->cst)) : Trans("CST"));
+    setLabelText(_lblObjDex, base ? std::vformat(Trans("ui_obj_prop_float_fmt"), std::make_format_args(Trans("DEX"), base->dex)) : Trans("DEX"));
+    setLabelText(_lblObjMet, base ? std::vformat(Trans("ui_obj_prop_float_fmt"), std::make_format_args(Trans("MET"), base->met)) : Trans("MET"));
+
+    updateBribeTools(obj);
+}
+
+void FormMain::hideObjectTools()
+{
+    if (_hlayTools)
+    {
+        _hlayTools->setVisible(false);
+    }
+
+    if (_vlayBribe)
+    {
+        _vlayBribe->setVisible(false);
+    }
+}
+
+void FormMain::updateBribeTools(entt::entity obj)
+{
+    auto bribe = _context.registry().try_get<CompBribe>(obj);
+    const bool showBribe = bribe != nullptr;
+    if (_vlayBribe)
+    {
+        _vlayBribe->setVisible(showBribe);
+    }
+
+    if (bribe)
+    {
+        setLabelText(_lblBribePrice, getBribePriceText(*bribe));
+    }
+}
+
+void FormMain::setLabelText(ui::Label* label, const std::string& text)
+{
+    if (label)
+    {
+        label->setText(text);
+    }
+}
+
+std::string FormMain::getItemDisplayName(const std::string& cfgid)
+{
+    if (cfgid.empty() || !_context.objectManager().findObjectCfg(cfgid))
+    {
+        return cfgid;
+    }
+
+    const auto& props = _context.objectManager().getObjectCfgProperties(cfgid);
+    if (auto name = props.get<std::string>("name"))
+    {
+        return name.value();
+    }
+    return cfgid;
+}
+
+std::string FormMain::getBribePriceText(const CompBribe& bribe)
+{
+    return std::vformat(Trans("ui_item_amount_fmt"), std::make_format_args(getItemDisplayName(bribe.item), bribe.count));
+}
+
+std::string FormMain::getObjectDisplayName(entt::entity obj)
+{
+    auto nameId = _context.registry().try_get<CompNameId>(obj);
+    return nameId ? nameId->name : Trans("ui_obj_target");
+}
+
+void FormMain::onBribeRole(Button* btn)
+{
+    if (_selectedObject == entt::null || !_context.registry().valid(_selectedObject))
+    {
+        return;
+    }
+
+    auto bribe = _context.registry().try_get<CompBribe>(_selectedObject);
+    if (!bribe)
+    {
+        return;
+    }
+
+    auto bagItem = _context.gameData().getBagItem(bribe->item);
+    if (!bagItem || bagItem->amount < bribe->count)
+    {
+        auto tip = ui::GuiManager::inst().showForm<FormTip>("form_tip", _context);
+        if (tip)
+        {
+            tip->setTipMode(TipMode::Ok);
+            tip->setText(Trans("ui_bribe_lack_material"));
+        }
+        return;
+    }
+
+    _pendingBribeObject = _selectedObject;
+    auto tip = ui::GuiManager::inst().showForm<FormTip>("form_tip_bribe", _context);
+    if (!tip)
+    {
+        return;
+    }
+
+    tip->on_confirm.disconnect();
+    tip->on_confirm.connect(this, &FormMain::onConfirmBribe);
+
+    tip->setTipMode(TipMode::ConfirmCancel);
+    tip->setText(std::vformat(Trans("ui_confirm_bribe"),
+        std::make_format_args(getBribePriceText(*bribe), getObjectDisplayName(_selectedObject))));
+}
+
+void FormMain::onConfirmBribe()
+{
+    auto obj = _pendingBribeObject;
+    _pendingBribeObject = entt::null;
+
+    if (obj == entt::null || !_context.registry().valid(obj))
+    {
+        return;
+    }
+
+    auto bribe = _context.registry().try_get<CompBribe>(obj);
+    if (!bribe)
+    {
+        return;
+    }
+
+    _context.dispatcher().trigger(EvtBribeRole{ obj });
+    refreshObjectTools(obj);
+}
 
 void FormMain::onSizeChanged()
 {
@@ -130,7 +272,6 @@ void FormMain::onSizeChanged()
 void FormMain::onWindowResized(const Vec2& sz)
 {
     FormLogicBase::onWindowResized(sz);
-
 }
 
 void FormMain::onLeaveScene(Button* btn)

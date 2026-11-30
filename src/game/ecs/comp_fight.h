@@ -252,19 +252,28 @@ namespace game
 	// 基础属性
 	struct CompBaseProp
 	{
-		int lv;
-		int exp;
+		int lv;  // 等级
+		int exp; // 经验
 
-		float str;
-		float cst;
-		float dex;
-		float met;
+		float rep; // 声望
+
+		float str; // 力量
+		float cst; // 体质
+		float dex; // 敏捷
+		float met; // 心智
 
 		// lua funciton to calc lv up attr
 		//std::string lvup_function; 
 
 		// lua function to calc fight prop form base prop
 		//std::string calc_function;
+	};
+
+	// 收买角色所需物资及数量
+	struct CompBribe
+	{
+		std::string item;
+		int count = 0;
 	};
 
 	// 战斗属性

@@ -108,6 +108,27 @@ namespace game
 		item.amount += amount;
 	}
 
+	bool GameData::removeBagItem(const std::string& cfgid, int amount)
+	{
+		if (cfgid.empty() || amount <= 0)
+		{
+			return false;
+		}
+
+		auto it = _bagItems.find(cfgid);
+		if (it == _bagItems.end() || it->second.amount < amount)
+		{
+			return false;
+		}
+
+		it->second.amount -= amount;
+		if (it->second.amount <= 0)
+		{
+			_bagItems.erase(it);
+		}
+		return true;
+	}
+
 	BagItem* GameData::getBagItem(const std::string& cfgid)
 	{
 		auto it = _bagItems.find(cfgid);

@@ -90,6 +90,9 @@ namespace game
 		// 添加或叠加背包物品。
 		void addBagItem(const std::string& cfgid, int amount = 1);
 
+		// 扣除背包物品，数量不足时返回 false。
+		bool removeBagItem(const std::string& cfgid, int amount = 1);
+
 		// 查找背包物品。
 		BagItem* getBagItem(const std::string& cfgid);
 

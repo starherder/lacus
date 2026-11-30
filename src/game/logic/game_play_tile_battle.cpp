@@ -170,7 +170,7 @@ namespace game
 			return;
 		}
 
-		auto leader = getSelectEntity();
+		auto leader = getControlLeaderEntity();
 		auto cameraPos = context().camera().getPos();
 		Rect currentView{ cameraPos, context().camera().getSize() };
 		auto movableEntities = getMovableSelectedEntities(dir, &currentView);
@@ -256,7 +256,7 @@ namespace game
 
 		for (auto& entity : _selectEntities)
 		{
-			if (!context().registry().valid(entity) ||
+			if (!canControlEntity(entity) ||
 				context().registry().try_get<CompMoveCfg>(entity) == nullptr)
 			{
 				continue;
@@ -402,7 +402,10 @@ namespace game
 		auto selviews = context().registry().view<CompSelection>();
 		for (auto& ent : selviews)
 		{
-			setBehaviorTreeEnabled(ent, true);
+			if (canControlEntity(ent))
+			{
+				setBehaviorTreeEnabled(ent, true);
+			}
 			context().registry().remove<CompSelection>(ent);
 		}
 
@@ -435,7 +438,10 @@ namespace game
 			{
 				// not selected, select now
 				context().registry().emplace_or_replace<CompSelection>(ent, CompSelection{});
-				setBehaviorTreeEnabled(ent, false);
+				if (canControlEntity(ent))
+				{
+					setBehaviorTreeEnabled(ent, false);
+				}
 			}
 		}
 		
@@ -444,7 +450,10 @@ namespace game
 			if (!intersetVec.contains(ent))
 			{
 				// not select now, unselect
-				setBehaviorTreeEnabled(ent, true);
+				if (canControlEntity(ent))
+				{
+					setBehaviorTreeEnabled(ent, true);
+				}
 				context().registry().remove<CompSelection>(ent);
 			}
 		}
@@ -460,12 +469,41 @@ namespace game
 		}
 
 		auto comm = context().registry().try_get<CompComm>(entity);
+		return comm && (comm->type == ObjectType::Npc || comm->type == ObjectType::Item);
+	}
+
+	bool GamePlayTileBattle::canControlEntity(entt::entity entity)
+	{
+		if (!context().registry().valid(entity))
+		{
+			return false;
+		}
+
+		auto comm = context().registry().try_get<CompComm>(entity);
 		return comm && comm->type == ObjectType::Npc && comm->side == CampSide::Gangster;
 	}
 
 	bool GamePlayTileBattle::isSelectedEntity(entt::entity entity) const
 	{
 		return _selectEntities.contains(entity);
+	}
+
+	bool GamePlayTileBattle::isControlledSelectedEntity(entt::entity entity)
+	{
+		return isSelectedEntity(entity) && canControlEntity(entity);
+	}
+
+	entt::entity GamePlayTileBattle::getControlLeaderEntity()
+	{
+		for (auto& entity : _selectEntities)
+		{
+			if (canControlEntity(entity))
+			{
+				return entity;
+			}
+		}
+
+		return entt::null;
 	}
 
 	bool GamePlayTileBattle::hasStepBattleBehavior(entt::entity entity)
@@ -583,7 +621,7 @@ namespace game
 	{
 		for (auto& entity : _selectEntities)
 		{
-			if (!context().registry().valid(entity))
+			if (!canControlEntity(entity))
 			{
 				continue;
 			}
@@ -600,7 +638,7 @@ namespace game
 
 	bool GamePlayTileBattle::isLeaderAtViewCenter()
 	{
-		auto leader = getSelectEntity();
+		auto leader = getControlLeaderEntity();
 		if (leader == entt::null || !context().registry().valid(leader))
 		{
 			return false;
@@ -752,7 +790,7 @@ namespace game
 			return;
 		}
 
-		auto leader = getSelectEntity();
+		auto leader = getControlLeaderEntity();
 		if (leader == entt::null || !context().registry().valid(leader))
 		{
 			_followLeaderCamera = false;
@@ -848,7 +886,7 @@ namespace game
 
 			if (_turnType == GameTurnType::Fighting)
 			{
-				if (isSelectedEntity(actor) || !hasStepBattleBehavior(actor))
+				if (isControlledSelectedEntity(actor) || !hasStepBattleBehavior(actor))
 				{
 					startAutoFightFlow(actor);
 				}
@@ -893,7 +931,7 @@ namespace game
 	{
 		if (_turnType == GameTurnType::Moving)
 		{
-			if (!isSelectedEntity(actor) && hasStepBattleBehavior(actor))
+			if (!isControlledSelectedEntity(actor) && hasStepBattleBehavior(actor))
 			{
 				return;
 			}

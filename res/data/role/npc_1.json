@@ -22,6 +22,10 @@
   "skills": [
     "skill_archery"
   ],
+  "bribe":{
+    "count": 10000,
+    "item": "item_coin"
+  },
   "items": [
     "item_coin",
     "item_medicine"

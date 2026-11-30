@@ -42,6 +42,8 @@ namespace game
 		bool dragSelectActorInProgress(const Vec2& pos);
 
 		bool canDropToPos(const Vec2& pos);
+		bool canSelectEntity(entt::entity entity);
+		bool canControlEntity(entt::entity entity);
 
 		void onRoleSelect();
 		void onRoleUnselect();

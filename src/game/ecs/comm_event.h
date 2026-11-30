@@ -151,6 +151,10 @@ namespace game
 		Vec2 pos;
 	};
 
+	struct EvtBribeRole {
+		entt::entity actor;
+	};
+
 	struct EvtSkillHitPos {
 		entt::entity source;
 		entt::entity skill;

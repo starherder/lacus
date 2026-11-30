@@ -46,6 +46,11 @@ namespace game
 
 		auto scenePos = _context.camera().screenToWorld(pos);
 		auto selObj = _context.scene().findObjectAtPos(scenePos);
+		if (!canSelectEntity(selObj))
+		{
+			selObj = entt::null;
+		}
+
         if(selObj == _selectEntity)
         {
             return;
@@ -97,8 +102,7 @@ namespace game
             return;
         }
 
-        auto pcomm = _context.registry().try_get<CompComm>(_selectEntity);
-        if (!pcomm || pcomm->side != CampSide::Gangster) {
+        if (!canControlEntity(_selectEntity)) {
             return;
         }
 
@@ -135,7 +139,12 @@ namespace game
     void GamePlayAutoChess::onRoleSelect()
     {
         _context.dispatcher().trigger(EvtObjectSelection{ _selectEntity });
-        
+
+        if (!canControlEntity(_selectEntity))
+        {
+            return;
+        }
+
         if(_context.registry().try_get<CompAutoMotion>(_selectEntity))
         {
             _context.dispatcher().trigger(EvtRoleStopMotion{ _selectEntity });
@@ -150,6 +159,12 @@ namespace game
 
     void GamePlayAutoChess::onRoleUnselect()
     {
+        if (!canControlEntity(_selectEntity))
+        {
+            _context.dispatcher().trigger(EvtObjectUnselect{ _selectEntity });
+            return;
+        }
+
         auto bevComp = _context.registry().try_get<CompBehavior>(_selectEntity);
         if (bevComp && bevComp->bevtree)
         {
@@ -161,7 +176,7 @@ namespace game
 
     void GamePlayAutoChess::moveSelectActor(const Vec2& pos)
     {
-        if (_context.registry().valid(_selectEntity) == false)
+        if (!canControlEntity(_selectEntity))
         {
             return;
         }
@@ -181,7 +196,7 @@ namespace game
 
     bool GamePlayAutoChess::dragSelectActor(const Vec2& pos)
     {
-        if (!_context.registry().valid(_selectEntity) || !objectDragable())
+        if (!canControlEntity(_selectEntity) || !objectDragable())
         {
             return false;
         }
@@ -214,7 +229,7 @@ namespace game
 
     bool GamePlayAutoChess::dragSelectActorInProgress(const Vec2& pos)
     {
-        if (!_context.registry().valid(_selectEntity) || !objectDragable())
+        if (!canControlEntity(_selectEntity) || !objectDragable())
         {
             return false;
         }
@@ -251,7 +266,7 @@ namespace game
 
     bool GamePlayAutoChess::dropSelectActor(const Vec2& pos)
     {
-        if (!_context.registry().valid(_selectEntity) || !objectDragable())
+        if (!canControlEntity(_selectEntity) || !objectDragable())
         {
             return false;
         }
@@ -301,6 +316,28 @@ namespace game
     {
         auto walktype = _context.scene().getGridWalkType(_context.scene().getGridFromPos(pos));
         return walktype != (int)tilemap::WalkType::Collision;
+    }
+
+    bool GamePlayAutoChess::canSelectEntity(entt::entity entity)
+    {
+        if (!_context.registry().valid(entity))
+        {
+            return false;
+        }
+
+        auto comm = _context.registry().try_get<CompComm>(entity);
+        return comm && (comm->type == ObjectType::Npc || comm->type == ObjectType::Item);
+    }
+
+    bool GamePlayAutoChess::canControlEntity(entt::entity entity)
+    {
+        if (!_context.registry().valid(entity))
+        {
+            return false;
+        }
+
+        auto comm = _context.registry().try_get<CompComm>(entity);
+        return comm && comm->type == ObjectType::Npc && comm->side == CampSide::Gangster;
     }
 
 }

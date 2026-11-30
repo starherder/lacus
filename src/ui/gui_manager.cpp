@@ -7,6 +7,11 @@ namespace ui
 {
     int GuiManager::_widgetId = 0;
 
+    namespace
+    {
+        constexpr int UiInputPriority = -1000;
+    }
+
     Form* GuiManager::loadForm(const std::string& name, const fs::path& filepath)
     {
         auto form = showForm<Form>(name);
@@ -30,25 +35,25 @@ namespace ui
         _app = app;
         refreshMetrics();
 
-        _app->eventDispatcher().onKeyDown.connect(this, &GuiManager::onKeyDown, -1);
-        _app->eventDispatcher().onKeyUp.connect(this, &GuiManager::onKeyUp, -1);
+        _app->eventDispatcher().onKeyDown.connect(this, &GuiManager::onKeyDown, UiInputPriority);
+        _app->eventDispatcher().onKeyUp.connect(this, &GuiManager::onKeyUp, UiInputPriority);
 
-        _app->eventDispatcher().onMouseLeftClicked.connect(this, &GuiManager::onMouseLeftClick, -1);
-        _app->eventDispatcher().onMouseRightClicked.connect(this, &GuiManager::onMouseRightClick, -1);
+        _app->eventDispatcher().onMouseLeftClicked.connect(this, &GuiManager::onMouseLeftClick, UiInputPriority);
+        _app->eventDispatcher().onMouseRightClicked.connect(this, &GuiManager::onMouseRightClick, UiInputPriority);
 
-        _app->eventDispatcher().onMouseLeftDown.connect(this, &GuiManager::onMouseLeftDown, -1);
-        _app->eventDispatcher().onMouseLeftUp.connect(this, &GuiManager::onMouseLeftUp, -1);
+        _app->eventDispatcher().onMouseLeftDown.connect(this, &GuiManager::onMouseLeftDown, UiInputPriority);
+        _app->eventDispatcher().onMouseLeftUp.connect(this, &GuiManager::onMouseLeftUp, UiInputPriority);
 
-        _app->eventDispatcher().onMouseRightDown.connect(this, &GuiManager::onMouseRightDown, -1);
-        _app->eventDispatcher().onMouseRightUp.connect(this, &GuiManager::onMouseRightUp, -1);
+        _app->eventDispatcher().onMouseRightDown.connect(this, &GuiManager::onMouseRightDown, UiInputPriority);
+        _app->eventDispatcher().onMouseRightUp.connect(this, &GuiManager::onMouseRightUp, UiInputPriority);
 
-        _app->eventDispatcher().onMouseLeftDrag.connect(this, &GuiManager::onMouseLeftDrag, -1);
-        _app->eventDispatcher().onMouseWheel.connect(this, &GuiManager::onMouseWheel, -1);
-        _app->eventDispatcher().onMouseMotion.connect(this, &GuiManager::onMouseMotion, -1);
+        _app->eventDispatcher().onMouseLeftDrag.connect(this, &GuiManager::onMouseLeftDrag, UiInputPriority);
+        _app->eventDispatcher().onMouseWheel.connect(this, &GuiManager::onMouseWheel, UiInputPriority);
+        _app->eventDispatcher().onMouseMotion.connect(this, &GuiManager::onMouseMotion, UiInputPriority);
 
         _app->eventDispatcher().onWindowResized.connect(this, &GuiManager::onWindowResized, -1);
         _app->eventDispatcher().onWindowEvent.connect(this, &GuiManager::onWindowEvent, -1);
-        _app->eventDispatcher().onPointerEvent.connect(this, &GuiManager::onPointerEvent, -1);
+        _app->eventDispatcher().onPointerEvent.connect(this, &GuiManager::onPointerEvent, UiInputPriority);
     }
 
     void GuiManager::refreshMetrics()
