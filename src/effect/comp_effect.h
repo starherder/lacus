@@ -9,6 +9,10 @@
 #include "game/ecs/comm_comp.h"
 #include "nlohmann/json_fwd.hpp"
 
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace game
 {
@@ -26,22 +30,31 @@ namespace game
         float alpha_mul = 1.0f;
     };
 
+    struct EffectInstance
+    {
+        EffectInstance() = default;
+        EffectInstance(std::string effectName, std::shared_ptr<IEffect> effectPtr)
+            : name(std::move(effectName)), effect(std::move(effectPtr))
+        {
+        }
+
+        EffectInstance(const EffectInstance&) = default;
+        EffectInstance& operator=(const EffectInstance&) = default;
+        EffectInstance(EffectInstance&&) noexcept = default;
+        EffectInstance& operator=(EffectInstance&&) noexcept = default;
+
+        std::string name;
+        std::shared_ptr<IEffect> effect = nullptr;
+    };
+
     // 特效组件
     struct CompEffect
     {
-        std::string name;
-        EffectUniquePtr effect = nullptr;
+        std::vector<EffectInstance> effects;
     };
 
-    // 并发或者顺序渲染
-    enum class EffectOrder
-    {
-        Sequence,
-        Parallel,
-    };
 
-    // 特效基类：本身是一个特效容器，按 _order 驱动 _subEffects
-    // 根节点直接使用基类（只负责组合），具体行为由子类实现
+    // 特效基类：保存通用上下文、目标和生命周期状态
     class IEffect
     {
     public:
@@ -52,54 +65,37 @@ namespace game
         IEffect(const IEffect&) = delete;
         IEffect& operator=(const IEffect&) = delete;
 
-        // 由 EffectManager 创建后注入上下文
-        void setContext(GameContext* context) { _context = context; }
+        void setContext(GameContext* context);
         GameContext* context() const { return _context; }
 
-        // 由 EffectManager 创建后注入目标实体，需要朝向目标的子特效可使用
         void setTarget(entt::entity target);
 
-        // 默认实现：驱动子特效；子类重写时执行自身行为
         virtual void update(float seconds);
 
-        // 默认实现：解析 sub_N 子特效配置；子类重写时解析自身配置
         virtual void fromJson(const nJson& json);
 
-        // 子特效全部结束（或并行组到达 during）时为 true
-        virtual bool done() const { return _allDone; }
+        virtual bool done() const { return _finished; }
 
-        // 递归遍历所有指定类型的子特效
+        bool loop() const { return _loop; }
+
         template<typename T, typename Func>
         void forEachSubEffect(Func&& func);
 
     protected:
-        // 按 _order 驱动子特效
-        void updateSubEffects(float seconds);
-
-        // 按 type 创建一个子特效挂到当前特效上
-        void addSubEffect(const nJson& json);
-
-        // 并行子组：数组或 group.list，duringMs 大于 0 时到点强制结束
-        void addParallelList(const nJson& list, int duringMs);
-
-        // 子组：默认并行，配置 order = sequence 时顺序执行
-        void addGroup(const nJson& json);
+        void resetState();
+        void finish() { _finished = true; }
 
     protected:
         std::vector<EffectUniquePtr> _subEffects;
-
-        EffectOrder _order = EffectOrder::Sequence;
 
         entt::entity _ownerEntity;
         entt::entity _targetEntity = entt::null;
 
         GameContext* _context = nullptr;
+        bool _loop = false;
 
-    private:
-        size_t _subIndex = 0;
-        int _groupDuring = 0;
-        float _groupElapsed = 0.0f;
-        bool _allDone = false;
+        bool _started = false;
+        bool _finished = false;
     };
 
     template<typename T, typename Func>
@@ -121,6 +117,37 @@ namespace game
         }
     }
 
+    EffectUniquePtr createEffectByType(const std::string& type, entt::entity ent);
+
+    // 特效组
+    class EffectGroup : public IEffect
+    {
+    public:
+        // 并发或者顺序渲染
+        enum class EffectOrder
+        {
+            Sequence,
+            Parallel,
+        };
+    public:
+        EffectGroup(entt::entity ent) : IEffect(ent) { }
+        virtual ~EffectGroup() { }
+
+        void update(float seconds) override;
+
+        void fromJson(const nJson& json) override;
+
+    private:
+        void addSubEffect(const nJson& json);
+        void updateSequence(float seconds);
+        void updateParallel(float seconds);
+
+        EffectOrder _order = EffectOrder::Sequence;
+        size_t _subIndex = 0;
+        int _during = 0;
+        float _elapsed = 0.0f;
+    };
+
     // 音效
     class EffectAudio : public IEffect
     {
@@ -132,13 +159,8 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         std::string _audioFile;
-
-        bool _started = false;
-        bool _finished = false;
     };
 
     // 粒子
@@ -152,16 +174,11 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         std::string _particleName;
 
         int _during = 0;
         float _elapsed = 0.0f;
-
-        bool _started = false;
-        bool _finished = false;
 
         particle::ParticlePtr _particle = nullptr;
     };
@@ -177,8 +194,6 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         void destroyDisplay();
 
@@ -187,9 +202,6 @@ namespace game
         float _thickness = 3.0f;
         int _during = 500;
         float _elapsed = 0.0f;
-
-        bool _started = false;
-        bool _finished = false;
 
         entt::entity _displayEntity = entt::null;
     };
@@ -205,17 +217,12 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         Vec2 _delta;
         Vec2 _startPos;
 
         int _during = 0;
         std::string _ease;
-
-        bool _started = false;
-        bool _finished = false;
 
         tweeny::tween<float, float> _tween;
     };
@@ -231,16 +238,11 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         Vec2 _to = {1.0f, 1.0f};
 
         int _during = 0;
         std::string _ease;
-
-        bool _started = false;
-        bool _finished = false;
 
         tweeny::tween<float, float> _tween;
     };
@@ -250,25 +252,44 @@ namespace game
     {
     public:
         EffectRotate(entt::entity ent) : IEffect(ent) { }
-        virtual ~EffectRotate() { }
+        ~EffectRotate() override;
 
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         // 目标角度（弧度），配置里写单个角度值
         float _to = 0.0f;
+        bool _relative = false;
+        bool _reset = false;
+        float _origin = 0.0f;
+        bool _hasOrigin = false;
 
         int _during = 0;
         std::string _ease;
 
-        bool _started = false;
-        bool _finished = false;
-
         tweeny::tween<float> _tween;
+    };
+
+
+    // 随机染色
+    class EffectRandomColor : public IEffect
+    {
+    public:
+        EffectRandomColor(entt::entity ent) : IEffect(ent) { }
+        virtual ~EffectRandomColor() { }
+
+        void update(float seconds) override;
+
+        void fromJson(const nJson& json) override;
+
+    private:
+        int _interval = 120;
+        int _during = 0;
+        float _elapsed = 0.0f;
+        float _intervalElapsed = 0.0f;
+        int _alpha = 255;
     };
 
 
@@ -283,16 +304,11 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         Color _to = Color::White;
 
         int _during = 0;
         std::string _ease;
-
-        bool _started = false;
-        bool _finished = false;
 
         tweeny::tween<float, float, float, float> _tween;
     };
@@ -309,16 +325,11 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
-        bool done() const override { return _finished; }
-
     private:
         float _to = 1.0f;
 
         int _during = 0;
         std::string _ease;
-
-        bool _started = false;
-        bool _finished = false;
 
         tweeny::tween<float> _tween;
     };

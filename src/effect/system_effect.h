@@ -17,6 +17,7 @@ namespace game {
 
     private:
         void onCreateEffect(const EvtCreateEffect& e);
+        void onRemoveEffect(const EvtRemoveEffect& e);
     };
 
 }

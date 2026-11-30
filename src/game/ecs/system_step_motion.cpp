@@ -41,6 +41,12 @@ namespace game
 
     void StepMotionSystem::onEventStepMove(const EvtStepMove& e)
     {
+		if (SystemUtils::isMoveDisabled(_context, e.actor))
+		{
+			onMotionStop(e.actor);
+			return;
+		}
+
         auto pMotion = _context.registry().try_get<CompStepMotion>(e.actor);
         if (!pMotion)
         {

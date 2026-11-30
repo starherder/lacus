@@ -46,6 +46,8 @@ namespace game
 	public:
 
 		static FuncFactorOpt parseFightFunc(const std::string& str);
+		static bool isMoveDisabled(GameContext& context, entt::entity actor);
+		static bool isAttackDisabled(GameContext& context, entt::entity actor);
 	};
 
     using EcsSystemPtr = std::shared_ptr<EcsSystem>;

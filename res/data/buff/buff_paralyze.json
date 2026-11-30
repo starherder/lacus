@@ -1,0 +1,29 @@
+{
+  "cfgid": "buff_paralyze",
+  "name": "buff_name_paralyze",
+  "desc": "buff_desc_paralyze",
+
+  "duration": 3000,
+  "period": 0,
+  "func": "",
+
+  "effects": {
+    "active": "fx_buff_paralyze"
+  },
+
+  "control": {
+    "move": false,
+    "attack": false
+  },
+
+  "display": {
+    "size": "16,16",
+    "groud_color": "#CCAAFF88",
+    "border_color": "#55555588",
+    "font_color": "#55555588",
+    "# texture": "textures/icon/sry1.png",
+    "# tex_rect": "0,0,0.25,0.5",
+    "font_file": "fonts/msyh.ttf",
+    "font_size": 4
+  }
+}

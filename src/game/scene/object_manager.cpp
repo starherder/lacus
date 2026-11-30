@@ -663,6 +663,18 @@ namespace game
 		compBuff.duration = json.value("duration", 0);
 		compBuff.func = json.value("func", "");
 		compBuff.period = json.value("period", 0);
+		if (json.contains("effects"))
+		{
+			auto& effects = json["effects"];
+			compBuff.active_effect = effects.value("active", "");
+		}
+
+		if (json.contains("control"))
+		{
+			auto& control = json["control"];
+			compBuff.disable_move = !control.value("move", true);
+			compBuff.disable_attack = !control.value("attack", true);
+		}
 
 		if (json.contains("display"))
 		{

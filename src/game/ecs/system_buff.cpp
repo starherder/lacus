@@ -27,6 +27,7 @@ namespace game
 
 			if(!_context.registry().valid(bufCom.owner))
 			{
+				removeBuffEffect(bufCom.owner, buff);
 				_context.scene().destroyObject(buff);
 				continue;
 			}
@@ -78,6 +79,11 @@ namespace game
 		pbuffs->buffs.push_back(buff);
 
 		auto& buffComm = _context.registry().get<CompBuffComm>(buff);
+		if (!buffComm.active_effect.empty())
+		{
+			_context.dispatcher().trigger(EvtCreateEffect{ buffComm.active_effect, e.target, e.source });
+		}
+
 		buffComm.onUpdate = [this, e, buff](int64_t ticks) {
 			if (!_context.registry().valid(buff))
 			{
@@ -90,17 +96,21 @@ namespace game
 				buffComm.during_ticks += ticks;
 				if(buffComm.during_ticks > buffComm.duration)
 				{
+					removeBuffEffect(e.target, buff);
 					_context.scene().destroyObject(buff);
 					return;
 				}
 			}
 
-			buffComm.period_ticks += ticks;
-			if(buffComm.period_ticks > buffComm.period)
+			if (buffComm.period > 0)
 			{
-				onPeriodExec(e.target, buff, e.source);
-				
-				buffComm.period_ticks = 0;
+				buffComm.period_ticks += ticks;
+				if(buffComm.period_ticks > buffComm.period)
+				{
+					onPeriodExec(e.target, buff, e.source);
+
+					buffComm.period_ticks = 0;
+				}
 			}
 		};
 	}
@@ -123,6 +133,7 @@ namespace game
 				auto& bufComm = _context.registry().get<CompBuffComm>(buff);
 				if(bufComm.cfgid == e.cfgid)
 				{
+					removeBuffEffect(e.target, buff);
 					_context.scene().destroyObject(buff);
 					it = buffs.erase(it);
 					continue;
@@ -145,7 +156,23 @@ namespace game
 		_context.dispatcher().trigger(func);
 	}
 
+	void BuffSystem::removeBuffEffect(entt::entity target, entt::entity buff)
+	{
+		if (!_context.registry().valid(buff))
+		{
+			return;
+		}
 
+		auto& buffComm = _context.registry().get<CompBuffComm>(buff);
+		if (buffComm.active_effect.empty())
+		{
+			return;
+		}
 
+		if (_context.registry().valid(target))
+		{
+			_context.dispatcher().trigger(EvtRemoveEffect{ buffComm.active_effect, target });
+		}
+	}
 
 }

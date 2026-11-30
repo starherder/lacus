@@ -3,6 +3,7 @@
 #include "game/ecs/comp_fight.h"
 #include "game/scene/game_context.h"
 #include "game/scene/game_scene.h"
+#include "utility/random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -138,8 +139,17 @@ namespace
         return Color((int)values[0], (int)values[1], (int)values[2], alpha);
     }
 
-    EffectUniquePtr createSubEffect(const std::string& type, entt::entity ent)
+}
+
+namespace game
+{
+    EffectUniquePtr createEffectByType(const std::string& type, entt::entity ent)
     {
+        if (type == "group")
+        {
+            return std::make_unique<EffectGroup>(ent);
+        }
+
         if (type == "motion")
         {
             return std::make_unique<EffectMotion>(ent);
@@ -158,6 +168,11 @@ namespace
         if (type == "color")
         {
             return std::make_unique<EffectColor>(ent);
+        }
+
+        if (type == "random_color")
+        {
+            return std::make_unique<EffectRandomColor>(ent);
         }
 
         if (type == "alpha")
@@ -182,19 +197,183 @@ namespace
 
         return nullptr;
     }
-}
 
-namespace game
-{
+    // ------------------------------------------------------------------
+    // IEffect
+    // ------------------------------------------------------------------
+
+    void IEffect::setContext(GameContext* context)
+    {
+        _context = context;
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->setContext(context);
+            }
+        }
+    }
+
+    void IEffect::setTarget(entt::entity target)
+    {
+        _targetEntity = target;
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->setTarget(target);
+            }
+        }
+    }
+
+    void IEffect::update(float seconds)
+    {
+    }
+
+    void IEffect::fromJson(const nJson& json)
+    {
+        resetState();
+        _loop = json.value("loop", false);
+    }
+
+    void IEffect::resetState()
+    {
+        _subEffects.clear();
+        _started = false;
+        _finished = false;
+    }
+
+    // ------------------------------------------------------------------
+    // EffectGroup
+    // ------------------------------------------------------------------
+
+    void EffectGroup::fromJson(const nJson& json)
+    {
+        IEffect::fromJson(json);
+
+        const std::string order = json.value("order", std::string("sequence"));
+        _order = (order == "parallel") ? EffectOrder::Parallel : EffectOrder::Sequence;
+        _during = std::max(0, json.value("during", 0));
+        _elapsed = 0.0f;
+        _subIndex = 0;
+
+        auto effectsIt = json.find("effects");
+        if (effectsIt == json.end() || !effectsIt->is_array())
+        {
+            LogWarn("EffectGroup: effect ({}) has no effects array.", json.value("name", std::string()));
+            return;
+        }
+
+        for (const auto& item : *effectsIt)
+        {
+            addSubEffect(item);
+        }
+    }
+
+    void EffectGroup::update(float seconds)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        if (_subEffects.empty())
+        {
+            finish();
+            return;
+        }
+
+        _elapsed += seconds * 1000.0f;
+
+        if (_order == EffectOrder::Sequence)
+        {
+            updateSequence(seconds);
+        }
+        else
+        {
+            updateParallel(seconds);
+        }
+
+        if (_during > 0 && _elapsed >= (float)_during)
+        {
+            finish();
+        }
+    }
+
+    void EffectGroup::addSubEffect(const nJson& json)
+    {
+        if (!json.is_object())
+        {
+            return;
+        }
+
+        const std::string type = json.value("type", std::string());
+        auto sub = createEffectByType(type, _ownerEntity);
+        if (!sub)
+        {
+            LogWarn("EffectGroup: unknown sub effect type ({}).", type);
+            return;
+        }
+
+        sub->setContext(_context);
+        sub->setTarget(_targetEntity);
+        sub->fromJson(json);
+        _subEffects.push_back(std::move(sub));
+    }
+
+    void EffectGroup::updateSequence(float seconds)
+    {
+        while (_subIndex < _subEffects.size())
+        {
+            auto& sub = _subEffects[_subIndex];
+            if (sub && !sub->done())
+            {
+                sub->update(seconds);
+            }
+
+            if (sub && !sub->done())
+            {
+                return;
+            }
+
+            _subIndex++;
+        }
+
+        finish();
+    }
+
+    void EffectGroup::updateParallel(float seconds)
+    {
+        bool allDone = true;
+        for (auto& sub : _subEffects)
+        {
+            if (!sub || sub->done())
+            {
+                continue;
+            }
+
+            sub->update(seconds);
+
+            if (!sub->done())
+            {
+                allDone = false;
+            }
+        }
+
+        if (allDone)
+        {
+            finish();
+        }
+    }
+
     // ------------------------------------------------------------------
     // EffectAudio
     // ------------------------------------------------------------------
 
     void EffectAudio::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _audioFile = stringValueOf(json);
-        _started = false;
-        _finished = false;
     }
 
     void EffectAudio::update(float seconds)
@@ -230,10 +409,9 @@ namespace game
 
     void EffectParticle::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _particleName = stringValueOf(json);
         _during = std::max(0, json.value("during", 0));
-        _started = false;
-        _finished = false;
         _elapsed = 0.0f;
     }
 
@@ -317,13 +495,12 @@ namespace game
 
     void EffectLightning::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _color = Color::parseHexString(json.value("color", std::string("#CCCCFFFF")));
         _displace = json.value("displace", 50.0f);
         _thickness = json.value("thickness", 3.0f);
         _during = std::max(1, json.value("during", 500));
         _elapsed = 0.0f;
-        _started = false;
-        _finished = false;
         _displayEntity = entt::null;
     }
 
@@ -409,11 +586,10 @@ namespace game
 
     void EffectMotion::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _delta = toVec2(valueOf(json));
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
-        _started = false;
-        _finished = false;
     }
 
     void EffectMotion::update(float seconds)
@@ -466,7 +642,14 @@ namespace game
 
         if (_tween.progress() >= 1.0f)
         {
-            _finished = true;
+            if (_loop)
+            {
+                _started = false;
+            }
+            else
+            {
+                _finished = true;
+            }
         }
     }
 
@@ -476,11 +659,10 @@ namespace game
 
     void EffectScale::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _to = toVec2(valueOf(json), Vec2{ 1.0f, 1.0f });
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
-        _started = false;
-        _finished = false;
     }
 
     void EffectScale::update(float seconds)
@@ -518,7 +700,14 @@ namespace game
 
         if (_tween.progress() >= 1.0f)
         {
-            _finished = true;
+            if (_loop)
+            {
+                _started = false;
+            }
+            else
+            {
+                _finished = true;
+            }
         }
     }
 
@@ -526,16 +715,34 @@ namespace game
     // EffectRotate
     // ------------------------------------------------------------------
 
+    EffectRotate::~EffectRotate()
+    {
+        if (!_reset || !context())
+        {
+            return;
+        }
+
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
+        if (trans)
+        {
+            trans->rotation.x = _origin;
+        }
+    }
+
     void EffectRotate::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
+        _relative = json.value("relative", false);
+        _reset = json.value("reset", false);
+        _origin = 0.0f;
+        _hasOrigin = false;
+
         // 配置里按角度写单个值，内部统一用弧度（与 drawTexTile 的 radian 一致）
         auto values = valueOf(json);
         const float degrees = values.empty() ? 0.0f : values[0];
         _to = glm::radians(degrees);
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
-        _started = false;
-        _finished = false;
     }
 
     void EffectRotate::update(float seconds)
@@ -556,9 +763,15 @@ namespace game
         if (!_started)
         {
             _started = true;
+            if (!_hasOrigin)
+            {
+                _origin = trans->rotation.x;
+                _hasOrigin = true;
+            }
 
+            const float to = _relative ? trans->rotation.x + _to : _to;
             _tween = tweeny::from(trans->rotation.x)
-                         .to(_to)
+                         .to(to)
                          .during(_during);
             if (!_ease.empty())
             {
@@ -572,7 +785,67 @@ namespace game
 
         if (_tween.progress() >= 1.0f)
         {
+            if (_loop)
+            {
+                _started = false;
+            }
+            else
+            {
+                _finished = true;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // EffectRandomColor
+    // ------------------------------------------------------------------
+
+    void EffectRandomColor::fromJson(const nJson& json)
+    {
+        IEffect::fromJson(json);
+        _loop = json.value("loop", true);
+        _interval = std::max(1, json.value("interval", 120));
+        _during = std::max(0, json.value("during", 0));
+        _alpha = std::clamp(json.value("alpha", 255), 0, 255);
+        _elapsed = 0.0f;
+        _intervalElapsed = (float)_interval;
+    }
+
+    void EffectRandomColor::update(float seconds)
+    {
+        if (_finished || !context())
+        {
             _finished = true;
+            return;
+        }
+
+        _elapsed += seconds * 1000.0f;
+        _intervalElapsed += seconds * 1000.0f;
+
+        auto& registry = context()->registry();
+        auto* tint = registry.try_get<CompEffectTint>(_ownerEntity);
+        if (!tint)
+        {
+            tint = &registry.emplace<CompEffectTint>(_ownerEntity);
+        }
+
+        if (_intervalElapsed >= (float)_interval)
+        {
+            _intervalElapsed = 0.0f;
+            tint->override_color = true;
+            tint->color = Color(utility::random(80, 255), utility::random(80, 255), utility::random(80, 255), _alpha);
+        }
+
+        if (_during > 0 && _elapsed >= (float)_during)
+        {
+            if (_loop)
+            {
+                _elapsed = 0.0f;
+            }
+            else
+            {
+                _finished = true;
+            }
         }
     }
 
@@ -582,11 +855,10 @@ namespace game
 
     void EffectColor::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         _to = toColor(valueOf(json));
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
-        _started = false;
-        _finished = false;
     }
 
     void EffectColor::update(float seconds)
@@ -627,7 +899,14 @@ namespace game
 
         if (_tween.progress() >= 1.0f)
         {
-            _finished = true;
+            if (_loop)
+            {
+                _started = false;
+            }
+            else
+            {
+                _finished = true;
+            }
         }
     }
 
@@ -637,6 +916,7 @@ namespace game
 
     void EffectAlpha::fromJson(const nJson& json)
     {
+        IEffect::fromJson(json);
         // value 为 0~255 的目标透明度
         auto values = valueOf(json);
         float alpha = values.empty() ? 255.0f : values[0];
@@ -644,8 +924,6 @@ namespace game
 
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
-        _started = false;
-        _finished = false;
     }
 
     void EffectAlpha::update(float seconds)
@@ -681,214 +959,15 @@ namespace game
 
         if (_tween.progress() >= 1.0f)
         {
-            _finished = true;
-        }
-    }
-
-    // ------------------------------------------------------------------
-
-    // ------------------------------------------------------------------
-    // IEffect：组合与调度
-    // ------------------------------------------------------------------
-
-    void IEffect::update(float seconds)
-    {
-        updateSubEffects(seconds);
-    }
-
-    void IEffect::setTarget(entt::entity target)
-    {
-        _targetEntity = target;
-        for (auto& sub : _subEffects)
-        {
-            if (sub)
+            if (_loop)
             {
-                sub->setTarget(target);
+                _started = false;
+            }
+            else
+            {
+                _finished = true;
             }
         }
     }
 
-    void IEffect::updateSubEffects(float seconds)
-    {
-        if (_allDone)
-        {
-            return;
-        }
-
-        if (_subEffects.empty())
-        {
-            _allDone = true;
-            return;
-        }
-
-        if (_order == EffectOrder::Sequence)
-        {
-            // 依次执行：当前子特效完成后才开始下一个
-            while (_subIndex < _subEffects.size())
-            {
-                auto& sub = _subEffects[_subIndex];
-                sub->update(seconds);
-
-                if (!sub->done())
-                {
-                    return;
-                }
-
-                _subIndex++;
-            }
-
-            _allDone = true;
-            return;
-        }
-
-        // 并行执行：所有子特效同时更新，全部完成或到 during 结束
-        _groupElapsed += seconds * 1000.0f;
-
-        bool allDone = true;
-        for (auto& sub : _subEffects)
-        {
-            if (sub->done())
-            {
-                continue;
-            }
-
-            sub->update(seconds);
-
-            if (!sub->done())
-            {
-                allDone = false;
-            }
-        }
-
-        if (allDone)
-        {
-            _allDone = true;
-        }
-
-        if (_groupDuring > 0 && _groupElapsed >= (float)_groupDuring)
-        {
-            _allDone = true;
-        }
-    }
-
-    void IEffect::fromJson(const nJson& json)
-    {
-        if (!json.is_object())
-        {
-            return;
-        }
-
-        const std::string order = json.value("order", std::string());
-        if (order == "parallel")
-        {
-            _order = EffectOrder::Parallel;
-        }
-
-        // 顶层：sub_N 之间按 _order 执行；数组内部或 group 内部并行
-        for (auto& [key, value] : json.items())
-        {
-            if (key == "name" || key == "desc" || key == "order" || key == "during")
-            {
-                continue;
-            }
-
-            if (value.is_array())
-            {
-                addParallelList(value, 0);
-            }
-            else if (value.is_object())
-            {
-                addSubEffect(value);
-            }
-        }
-    }
-
-    void IEffect::addParallelList(const nJson& list, int duringMs)
-    {
-        if (!list.is_array())
-        {
-            return;
-        }
-
-        auto group = std::make_unique<IEffect>(_ownerEntity);
-        group->setContext(_context);
-        group->setTarget(_targetEntity);
-        group->_order = EffectOrder::Parallel;
-        group->_groupDuring = duringMs;
-
-        for (auto& item : list)
-        {
-            group->addSubEffect(item);
-        }
-
-        if (group->_subEffects.empty())
-        {
-            return;
-        }
-
-        _subEffects.push_back(std::move(group));
-    }
-
-    void IEffect::addGroup(const nJson& json)
-    {
-        if (!json.is_object() || !json.contains("list") || !json["list"].is_array())
-        {
-            return;
-        }
-
-        auto group = std::make_unique<IEffect>(_ownerEntity);
-        group->setContext(_context);
-        group->setTarget(_targetEntity);
-        group->_groupDuring = json.value("during", 0);
-
-        const std::string order = json.value("order", std::string("parallel"));
-        group->_order = (order == "sequence") ? EffectOrder::Sequence : EffectOrder::Parallel;
-
-        for (auto& item : json["list"])
-        {
-            if (item.is_array())
-            {
-                group->addParallelList(item, 0);
-            }
-            else if (item.is_object())
-            {
-                group->addSubEffect(item);
-            }
-        }
-
-        if (group->_subEffects.empty())
-        {
-            return;
-        }
-
-        _subEffects.push_back(std::move(group));
-    }
-
-    void IEffect::addSubEffect(const nJson& json)
-    {
-        if (!json.is_object())
-        {
-            return;
-        }
-
-        const std::string type = json.value("type", std::string());
-
-        if (type == "group")
-        {
-            addGroup(json);
-            return;
-        }
-
-        auto sub = createSubEffect(type, _ownerEntity);
-        if (!sub)
-        {
-            LogWarn("Effect: unknown sub effect type ({}).", type);
-            return;
-        }
-
-        sub->setContext(_context);
-        sub->setTarget(_targetEntity);
-        sub->fromJson(json);
-        _subEffects.push_back(std::move(sub));
-    }
 }

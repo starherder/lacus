@@ -236,6 +236,9 @@ namespace game
 		// hp:+10,mp:-10,atk:+10%   加减属性
 		// buf:+stun,buf:-slow  加减buf
 		std::string func;
+		std::string active_effect;
+		bool disable_move = false;
+		bool disable_attack = false;
 
 		int duration = 0; // 持续时间，ms， -1表示永久
 		int period = 0;	// 周期（定时触发）

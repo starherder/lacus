@@ -40,5 +40,16 @@ camp_officer=官员
 camp_rebel=叛军
 camp_gangster=匪徒
 camp_civilian=平民
+
 ui_tip_no_chief=必须要有一个头领
 ui_rank_mark=设置一个头领
+ui_start=开始
+ui_cards=卡片
+ui_leave=离开
+ui_confirm=确认
+ui_cancel=取消
+ui_ok=确定
+ui_close=关闭
+ui_save=保存
+ui_load=加载
+ui_delete=删除

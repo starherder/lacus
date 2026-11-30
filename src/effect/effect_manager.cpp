@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <fstream>
 
 namespace game
@@ -40,7 +41,7 @@ namespace game
 		}
 
 		// 配置格式：
-		// 1) 数组里每项直接是一个特效 { "name": "...", "sub_0": {...}, ... }
+		// 1) 数组里每项直接是一个特效 { "name": "...", "type": "group", "effects": [...] }
 		// 2) 索引项 { "id"/"name": "...", "cfg": "config/xxx.json" }，从外部文件加载
 		for (auto& item : index)
 		{
@@ -125,17 +126,61 @@ namespace game
 			return false;
 		}
 
-		// 根节点只负责组合，具体行为由 fromJson 创建的子特效完成
-		auto effect = std::make_unique<IEffect>(ent);
+		std::string type = it->second.value("type", std::string());
+		if (type.empty())
+		{
+			LogWarn("EffectManager: effect ({}) has no type, use group as fallback.", effect_name);
+			type = "group";
+		}
+
+		auto effect = createEffectByType(type, ent);
+		if (!effect)
+		{
+			LogError("EffectManager: effect ({}) type ({}) is unknown.", effect_name, type);
+			return false;
+		}
+
 		effect->setContext(_context);
 		effect->setTarget(target);
 		effect->fromJson(it->second);
 
-		auto& compEffect = registry.emplace_or_replace<CompEffect>(ent);
-		compEffect.name = effect_name;
-		compEffect.effect = std::move(effect);
+		auto& compEffect = registry.get_or_emplace<CompEffect>(ent);
+		compEffect.effects.emplace_back(effect_name, std::move(effect));
 
 		return true;
+	}
+
+	void EffectManager::removeEffectFromEntity(entt::entity ent, const std::string& effect_name)
+	{
+		if (!_context || ent == entt::null)
+		{
+			return;
+		}
+
+		auto& registry = _context->registry();
+		if (!registry.valid(ent))
+		{
+			return;
+		}
+
+		auto* compEffect = registry.try_get<CompEffect>(ent);
+		if (!compEffect)
+		{
+			return;
+		}
+
+		auto it = std::remove_if(compEffect->effects.begin(), compEffect->effects.end(),
+			[&effect_name](const EffectInstance& instance)
+			{
+				return instance.name == effect_name;
+			});
+		compEffect->effects.erase(it, compEffect->effects.end());
+
+		if (compEffect->effects.empty())
+		{
+			registry.remove<CompEffect>(ent);
+			registry.remove<CompEffectTint>(ent);
+		}
 	}
 
 }

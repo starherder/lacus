@@ -37,9 +37,9 @@
           </card_group >
 
           <hlayout name="hlay_footer" size="0, 50" ground_color="#005588FF" border_color="#000000DD" border_size="1" >
-              <button name="btn_enter" text="enter" />
-              <button name="btn_cards" text="cards" />
-              <button name="btn_leave" text="leave" />
+              <button name="btn_enter" text="@ui_start" ground_color="#BB4444FF" ground_color_hover="#FF8888FF"/>
+              <button name="btn_cards" text="@ui_cards" />
+              <button name="btn_leave" text="@ui_leave" />
           </hlayout>
         </vlayout>
         <group accept_event="false" ground_color="#88005555" />

@@ -65,6 +65,12 @@ namespace game
             return false;
         }
 
+		if (SystemUtils::isMoveDisabled(_context, id))
+		{
+			motionStop(id);
+			return false;
+		}
+
         auto pmotion = _context.registry().try_get<CompAutoMotion>(id);
         if(!pmotion)
         {

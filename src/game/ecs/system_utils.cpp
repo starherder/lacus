@@ -1,5 +1,6 @@
 #include "system_utils.h"
 
+#include "comp_fight.h"
 
 
 namespace game
@@ -99,6 +100,50 @@ namespace game
         }
 
         return result;
+    }
+
+    namespace
+    {
+        bool hasBuffControl(GameContext& context, entt::entity actor, bool CompBuffComm::* control)
+        {
+            auto& registry = context.registry();
+            if (!registry.valid(actor))
+            {
+                return false;
+            }
+
+            auto* buffs = registry.try_get<CompBuffs>(actor);
+            if (!buffs)
+            {
+                return false;
+            }
+
+            for (auto buff : buffs->buffs)
+            {
+                if (!registry.valid(buff))
+                {
+                    continue;
+                }
+
+                auto* buffComm = registry.try_get<CompBuffComm>(buff);
+                if (buffComm && buffComm->*control)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    bool SystemUtils::isMoveDisabled(GameContext& context, entt::entity actor)
+    {
+        return hasBuffControl(context, actor, &CompBuffComm::disable_move);
+    }
+
+    bool SystemUtils::isAttackDisabled(GameContext& context, entt::entity actor)
+    {
+        return hasBuffControl(context, actor, &CompBuffComm::disable_attack);
     }
 
 

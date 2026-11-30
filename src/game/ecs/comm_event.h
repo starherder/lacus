@@ -220,4 +220,9 @@ namespace game
 		entt::entity actor;
 		entt::entity target = entt::null;
 	};
+
+	struct EvtRemoveEffect{
+		std::string name;
+		entt::entity actor;
+	};
 }

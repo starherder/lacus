@@ -1,0 +1,44 @@
+{
+  "cfgid": "skill_paralyze_arrow",
+  "type": "projectile",
+  "name": "text_skill_paralyze_arrow",
+  "desc": "text_skill_paralyze_arrow_desc",
+
+  "distance": 350,
+  "cd_ticks": 1200,
+  "effects": {
+      "cast": "fx_cast_scale_arrow",
+      "projectile": "fx_projectile_trail",
+      "hit": "fx_hit"
+  },
+
+  "affect": {
+    "prev_ticks": 200,
+    "post_ticks": 200,
+
+    "func": "buf+buff_paralyze",
+    "target": "role",
+    "range": 1,
+
+    "event": ""
+  },
+
+  "tween": {
+    "trans_type": "scale",
+    "trans_value": 10,
+    "prev_tween": "cubicIn",
+    "post_tween": "cubicOut"
+  },
+
+  "projectile": {
+    "name": "",
+    "count": 1,
+    "burst_interval": 100,
+    "multi_target": false,
+    "texture": "skill:arrow",
+    "texangle": -90,
+    "texscale": "0.5,0.5",
+    "speed": 1600,
+    "tween": "quinticIn"
+  }
+}

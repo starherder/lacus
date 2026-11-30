@@ -162,6 +162,11 @@ namespace game
 			return;
 		}
 
+		if (SystemUtils::isAttackDisabled(_context, e.source))
+		{
+			return;
+		}
+
 		auto pCompDead = _context.registry().try_get<CompDead>(e.target);
 		if(pCompDead)
 		{

@@ -214,6 +214,12 @@ namespace game
         {
             return;
         }
+
+        if (SystemUtils::isAttackDisabled(_context, actor))
+        {
+            fightFinish(actor);
+            return;
+        }
         
         auto& trans = _context.registry().get<CompTransform>(actor);
         auto& rolePos = trans.position;
