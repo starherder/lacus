@@ -2,6 +2,7 @@
 
 #include "engine/wrapper.h"
 #include "nlohmann/json.hpp"
+#include "utility/string_util.h"
 #include "utility/translator.h"
 
 namespace game
@@ -43,6 +44,8 @@ namespace game
 			config.level = item.value("level", 1);
 			config.play_type = getGamePlayType(item.value("play_type", ""));
 			config.map_path = item.value("map_path", "");
+			config.ui_pos = ToVec2(item.value("ui_pos", ""));
+			config.pre_scenes = parsePreScenes(item.value("pre_scene", ""));
 
 			_mapConfigs.insert({config.id, config});
 		}
@@ -56,5 +59,22 @@ namespace game
 		return GamePlayType::GamePlay_TileBattle;
 	}
 
+	std::vector<std::string> SceneConfig::parsePreScenes(const std::string& preScene)
+	{
+		std::vector<std::string> result;
+		for (auto item : utility::StringUtil::split(preScene, ','))
+		{
+			auto begin = item.find_first_not_of(" \t\r\n");
+			if (begin == std::string::npos)
+			{
+				continue;
+			}
+
+			auto end = item.find_last_not_of(" \t\r\n");
+			result.push_back(item.substr(begin, end - begin + 1));
+		}
+
+		return result;
+	}
 
 }

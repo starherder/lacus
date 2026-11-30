@@ -16,6 +16,8 @@ namespace game
 		int level;
 		GamePlayType play_type;
 		std::string map_path;
+		Vec2 ui_pos = {0.0f, 0.0f};
+		std::vector<std::string> pre_scenes;
 	};
 		
 	class SceneConfig final
@@ -34,12 +36,16 @@ namespace game
 
 		MapConfig* getMapConfig(const std::string& name);
 
+		const std::map<std::string, MapConfig>& getMapConfigs() const { return _mapConfigs; }
+
 	private:
 		JsonConfig _jsonConfig;
 
 		std::map<std::string, MapConfig> _mapConfigs;
 
 		static GamePlayType getGamePlayType(const std::string& name);
+
+		static std::vector<std::string> parsePreScenes(const std::string& preScene);
 	};
 
 }

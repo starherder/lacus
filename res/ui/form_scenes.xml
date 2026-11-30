@@ -3,42 +3,16 @@
 <form maximize="true" size="600,500" ground_color="#005555FF" border_color="#555555FF" border_size="1">
    <group>
         <exgroup name="exgroup_scenes" ground_color="#005555FF">
-  
-            <button name="btn_scene_1" pos="100,100" size="128,192"  data="scene:demo_1" 
-                texture="scene:house1" 
-                text_color="#FFFFFFFF"  text_color_disable="#555555FF"  
-                ground_color="#DDDDDDFF" ground_color_hover="#FFFFFFFF" ground_color_press="#888888FF" ground_color_disable="#888888FF"
-                border_color="#FFFFFF00" border_color_hover="#FFFFFF00" border_color_press="#FFFFFF00" border_color_disable="#FFFFFF00"/>
-            <text text="渔村" pos="150,280" font_size="30" text_color="#FFFFFFFF" />
-          
-            <button name="btn_scene_2" pos="600,200" size="128,256"  data="scene:demo_2" 
-                texture="scene:tower" 
-                text_color="#FFFFFFFF" text_color_disable="#555555FF"  
-                ground_color="#DDDDDDFF" ground_color_hover="#FFFFFFFF" ground_color_press="#888888FF" ground_color_disable="#888888FF" 
-                border_color="#FFFFFF00" border_color_hover="#FFFFFF00" border_color_press="#FFFFFF00" border_color_disable="#FFFFFF00"/>
-          <text text="军营" pos="650,450" font_size="30" text_color="#FFFFFFFF" />
-   
-            <button name="btn_scene_3" pos="900,700" size="128,192"  data="scene:demo_3" 
-                texture="scene:house3"  texture_disable="scene:house3g" 
-                text_color="#FFFFFFFF" text_color_disable="#555555FF"  
-                ground_color="#DDDDDDFF" ground_color_hover="#FFFFFFFF" ground_color_press="#888888FF" ground_color_disable="#888888FF" 
-                border_color="#FFFFFF00" border_color_hover="#FFFFFF00" border_color_press="#FFFFFF00" border_color_disable="#FFFFFF00" disable="true" />
-          <text text="衙门" pos="960,880" font_size="30" text_color="#FFFFFFFF" />
-   
-            <button name="btn_scene_4" pos="400,500" size="320,256"  data="scene:demo_4" 
-                texture="scene:castle" 
-                text_color="#FFFFFFFF" text_color_disable="#555555FF"  
-                ground_color="#DDDDDDFF" ground_color_hover="#FFFFFFFF" ground_color_press="#888888FF" ground_color_disable="#888888FF" 
-                border_color="#FFFFFF00" border_color_hover="#FFFFFF00" border_color_press="#FFFFFF00" border_color_disable="#FFFFFF00"/>
-          <text text="京城" pos="550,780" font_size="30" text_color="#FFFFFFFF" />
-
-          <button name="btn_scene_5" pos="900,100" size="320,256"  data="scene:demo_4"
-              texture="scene:castle" ground_color_disable="#333333FF" disable="true"
-              border_color="#FFFFFF00" border_color_hover="#FFFFFF00" border_color_press="#FFFFFF00" border_color_disable="#FFFFFF00"/>
-          <text text="东都" pos="1050,380" font_size="30" text_color="#FFFFFFFF" />
-
+            <group name="scene_card_template" pos="40,40" size="210,260" ground_color="#FAFBF7EE" border_color="#2F4F3AFF" border_size="2" border_round="4" accept_event="false" visible="false">
+                <label name="img_icon" pos="18,16" size="174,128" text="" ground_color="#EEF4EAFF" border_color="#2F4F3AFF" border_size="2" border_round="2" accept_event="false" />
+                <label name="txt_name" pos="18,150" size="120,34" text="" text_color="#1E2A24FF" font_name="fonts/msyh.ttf" font_size="24" align="left" text_padding="0,4" ground_color="#00000000" border_color="#00000000" accept_event="false" />
+                <label name="txt_level" pos="138,154" size="54,28" text="" text_color="#5050FFFF" font_name="fonts/Vonwaon.ttf" font_size="18" align="right" text_padding="0,3" ground_color="#00000000" border_color="#00000000" accept_event="false" />
+                <label name="txt_desc" pos="18,184" size="174,28" text="" text_color="#777777FF" font_name="fonts/msyh.ttf" font_size="18" align="left" text_padding="0,4" ground_color="#00000000" border_color="#00000000" accept_event="false" />
+                <label name="txt_status" pos="18,218" size="174,28" text="" text_color="#CC443CFF" font_name="fonts/msyh.ttf" font_size="20" align="left" text_padding="0,4" ground_color="#00000000" border_color="#00000000" accept_event="false" />
+                <button name="btn_enter" pos="18,216" size="92,34" text="@ui_scene_enter" text_color="#FFFFFFFF" text_color_hover="#FFF0A6FF" text_color_press="#FFFFFFFF" ground_color="#2E8B57FF" ground_color_hover="#3BA96AFF" ground_color_press="#267348FF" border_color="#1E673EFF" border_color_hover="#FFF0A6FF" border_color_press="#174D30FF" border_size="2" border_round="4" font_name="fonts/msyh.ttf" font_size="19" />
+            </group>
         </exgroup>
 
-        <button name="btn_close" pos="20,20" size="100,50" text="关闭" text_color="#555555FF" text_font="fonts/msyh.ttf" font_size="20" />
+        <button name="btn_close" pos="20,20" size="100,50" text="@ui_close" text_color="#555555FF" font_name="fonts/msyh.ttf" font_size="20" />
     </group>
 </form>
