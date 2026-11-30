@@ -30,6 +30,23 @@ namespace engine
 		return ImVec2{res.x, res.y};
 	}
 
+	// 取矩形绕中心旋转后的四个角：左上、右上、右下、左下
+	static inline void MakeRotatedCorners(const Rect& rect, float radian, ImVec2 out[4])
+	{
+		ImVec2 center = { rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f };
+		const ImVec2 corners[4] = {
+			{ rect.x,           rect.y           },
+			{ rect.x + rect.w,  rect.y           },
+			{ rect.x + rect.w,  rect.y + rect.h  },
+			{ rect.x,           rect.y + rect.h  }
+		};
+
+		for (int i = 0; i < 4; ++i)
+		{
+			out[i] = RotateImVec2(corners[i], center, radian);
+		}
+	}
+
 	ImPainter::ImPainter(Application& app) : IPainter(app)
 	{
 	}
@@ -91,15 +108,33 @@ namespace engine
 		ImGui::GetBackgroundDrawList()->PopClipRect();
 	}
 
-	void ImPainter::fillRect(const Color& color, const Rect& rect, float round)
+	void ImPainter::fillRect(const Color& color, const Rect& rect, float round, float radian)
 	{
+		if (!float_euqal(radian, 0.0f))
+		{
+			// 旋转时放弃圆角
+			ImVec2 p[4];
+			MakeRotatedCorners(rect, radian, p);
+			ImGui::GetBackgroundDrawList()->AddQuadFilled(p[0], p[1], p[2], p[3], toImColor(color));
+			return;
+		}
+
 		ImVec2 pmin = {rect.x, rect.y};
 		ImVec2 pmax = {rect.x+rect.w, rect.y+rect.h};
 		ImGui::GetBackgroundDrawList()->AddRectFilled(pmin, pmax, toImColor(color), round, ImDrawFlags_RoundCornersAll);
 	}
 
-	void ImPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness)
+	void ImPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness, float radian)
 	{
+		if (!float_euqal(radian, 0.0f))
+		{
+			// 旋转时放弃圆角
+			ImVec2 p[4];
+			MakeRotatedCorners(rect, radian, p);
+			ImGui::GetBackgroundDrawList()->AddPolyline(p, 4, toImColor(color), ImDrawFlags_Closed, thickness);
+			return;
+		}
+
 		ImVec2 pmin = { rect.x, rect.y };
 		ImVec2 pmax = { rect.x + rect.w, rect.y + rect.h };
 		ImGui::GetBackgroundDrawList()->AddRect(pmin, pmax, toImColor(color), round, ImDrawFlags_RoundCornersAll, thickness);

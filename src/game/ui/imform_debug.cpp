@@ -15,9 +15,9 @@
 #include "game/ui/ui_logic_events.h"
 #include "utility/translator.h"
 
-#include "game/logic/game_play_tile_battle.h"
 #include "game/logic/game_play_auto_chess.h"
 #include "game/logic_config.h"
+#include "effect/effect_manager.h"
 #include "game/ecs/comm_event.h"
 #include "game/scene/story_manager.h"
 
@@ -46,11 +46,6 @@ void ImFormDebug::init(GameContext* context)
     _emotionNames = _context->logicConfig().getAllEmotionNames();
 
     _context->eventDispatcher().onMouseLeftClicked.connect(this, &ImFormDebug::onMouseLeftClick, -1);
-}
-
-void ImFormDebug::showTurnInfo(int turnType)
-{
-    _turnInfo = turnType;
 }
 
 void ImFormDebug::showGridInfo(const Vec2i& grid, const std::set<entt::entity>& objs)
@@ -133,9 +128,6 @@ void ImFormDebug::draw()
             _context->scene().camera().setLimitArea(camera_limit, area);
         }
 
-        ImGui::SameLine();
-        ImGui::Checkbox("show turn prompt", &_showTurnPrompt);
-
         ImGui::Separator();
 
         if (ImGui::Button("sky")) 
@@ -151,8 +143,16 @@ void ImFormDebug::draw()
 
         ImGui::SameLine(0, 20);
 
-        if (ImGui::Button("story")) {
+        if (ImGui::Button("story")) 
+        {
             _showStoryWindow = !_showStoryWindow;
+        }
+
+        ImGui::SameLine(0, 20);
+
+        if (ImGui::Button("effect")) 
+        {
+            _showEffectWindow = !_showEffectWindow;
         }
 
         ImGui::SameLine(0, 20);
@@ -311,14 +311,15 @@ void ImFormDebug::draw()
         drawStoryWindow();
     }
 
-    drawTurnPrompt();
+    if (_showEffectWindow)
+    {
+        drawEffectWindow();
+    }
 }
 
 void ImFormDebug::drawSceneInfo()
 {
     auto ent_num = _context->registry().storage<entt::entity>().size();
-
-    ImGui::Text("turn = %s", _turnInfo==(int)GameTurnType::Fighting?"fight":"move");
 
     ImGui::Separator();
 
@@ -331,29 +332,31 @@ void ImFormDebug::drawSceneInfo()
     ImGui::TextColored(ImVec4(1, 1, 0, 1), "objs: %lu", _curGridInfo.objs.size());
 }
 
-void ImFormDebug::drawTurnPrompt()
+void ImFormDebug::drawEffectWindow()
 {
-    if (!_showTurnPrompt)
+    ImGui::Begin("effect", &_showEffectWindow);
+
+    if (_selectEntity == entt::null || !_context->registry().valid(_selectEntity))
     {
+        ImGui::Text("select an object first");
+        ImGui::End();
         return;
     }
 
-    const bool fighting = _turnInfo == (int)GameTurnType::Fighting;
-    const char* text = fighting ? "战斗" : "移动";
-    const float fontSize = 50.0f;
-    const ImU32 textColor = fighting ? IM_COL32(255, 110, 90, 180) : IM_COL32(120, 220, 255, 180);
+    ImGui::Text("target: %u", (unsigned)_selectEntity);
+    ImGui::Separator();
 
-    auto viewport = ImGui::GetMainViewport();
-    auto font = ImGui::GetFont();
-    auto textSize = font->CalcTextSizeA(fontSize, 10000.0f, 0.0f, text);
-    ImVec2 pos{
-        viewport->Pos.x + (viewport->Size.x - textSize.x) * 0.5f,
-        viewport->Pos.y + 36.0f
-    };
+    // 列出所有配置的特效，点击应用到当前选中对象
+    const auto& effects = EffectManager::inst().effects();
+    for (const auto& effect : effects)
+    {
+        if (ImGui::Button(effect.first.c_str()))
+        {
+            EffectManager::inst().createEffectOnEntity(_selectEntity, effect.first);
+        }
+    }
 
-    auto drawList = ImGui::GetForegroundDrawList();
-    drawList->AddText(font, fontSize, ImVec2(pos.x + 3.0f, pos.y + 3.0f), IM_COL32(0, 0, 0, 110), text);
-    drawList->AddText(font, fontSize, pos, textColor, text);
+    ImGui::End();
 }
 
 void ImFormDebug::drawStoryWindow()

@@ -22,6 +22,23 @@ namespace engine
 			return vertex;
 		}
 
+		// 取矩形绕中心旋转后的四个角：左上、右上、右下、左下
+		void makeRotatedCorners(const Rect& rect, float radian, Vec2 out[4])
+		{
+			const Vec2 center = { rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f };
+			const Vec2 corners[4] = {
+				{ rect.x,          rect.y          },
+				{ rect.x + rect.w, rect.y          },
+				{ rect.x + rect.w, rect.y + rect.h },
+				{ rect.x,          rect.y + rect.h }
+			};
+
+			for (int i = 0; i < 4; ++i)
+			{
+				out[i] = Geometry::RotatePoint(corners[i], center, radian);
+			}
+		}
+
 		std::vector<Vec2> makeCirclePoints(const Vec2& center, float radius, int segments, bool closed)
 		{
 			std::vector<Vec2> points;
@@ -93,14 +110,40 @@ namespace engine
 		applyClipRect();
 	}
 
-	void SdlPainter::fillRect(const Color& color, const Rect& rect, float round)
+	void SdlPainter::fillRect(const Color& color, const Rect& rect, float round, float radian)
 	{
+		if (std::abs(radian) > kEpsilon)
+		{
+			// 旋转时放弃圆角，用两个三角形填充
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+
+			Vertex vertices[4];
+			for (int i = 0; i < 4; ++i)
+			{
+				vertices[i] = makeVertex(corners[i], color);
+			}
+
+			const int indices[6] = { 0, 1, 2, 0, 2, 3 };
+			_application.renderer().drawGeometry(nullptr, vertices, 4, indices, 6);
+			return;
+		}
+
 		_application.renderer().setDrawColor(color);
 		_application.renderer().drawFillRect(rect);
 	}
 
-	void SdlPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness)
+	void SdlPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness, float radian)
 	{
+		if (std::abs(radian) > kEpsilon)
+		{
+			// 旋转时放弃圆角
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+			drawLines(color, corners, 4, true, thickness);
+			return;
+		}
+
 		_application.renderer().setDrawColor(color);
 		_application.renderer().drawRect(rect);
 	}

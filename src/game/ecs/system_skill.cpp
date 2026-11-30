@@ -1,4 +1,5 @@
 #include "system_skill.h"
+#include "effect/comp_effect.h"
 #include "comm_comp.h"
 
 #include <algorithm>
@@ -40,17 +41,6 @@ namespace game
 	void SkillSystem::update(float delta)
 	{
 		auto deltaTicks = _context.frameTicker().deltaMs();
-
-		// 受击特效
-		auto views1 = _context.registry().view<CompUnderAttack>();
-		for(auto& ent : views1)
-		{
-			auto underATK = _context.registry().try_get<CompUnderAttack>(ent);
-			if(underATK && underATK->under_attack)
-			{
-				underATK->tween.step(deltaTicks);
-			}
-		}
 
 		auto views = _context.registry().view<CompNameId, CompSkillComm>();
 		for (auto& ent : views)
@@ -130,75 +120,21 @@ namespace game
 		
 	}
 
-	tweeny::tween<float, float> SkillSystem::makeSkillSpellTween(const EvtCastSkillToObject& e)
+	tweeny::tween<float, float> SkillSystem::makeSkillTimerTween(const EvtCastSkillToObject& e)
 	{
-		if (!_context.registry().valid(e.source))
+		if (!_context.registry().valid(e.skill))
 		{
 			return tweeny::tween<float, float>{};
 		}
 
-		auto& srcTrans = _context.registry().get<CompTransform>(e.source);
 		auto& skillAffect = _context.registry().get<CompSkillAffect>(e.skill);
-		auto& skillTween = _context.registry().get<CompSkillSpell>(e.skill);
-		auto& transValue = skillTween.trans_value;
 
-		if(skillTween.trans_type == TweenTransform::Motion)
-		{
-			auto srcPos = srcTrans.position;
-			Vec2 tgtPos = { 0, 0 };
-			if (_context.registry().valid(e.target))
-			{
-				auto& tgtTrans = _context.registry().get<CompTransform>(e.target);
-				tgtPos = tgtTrans.position;
-			}
-
-			auto dstPos = srcPos + SafeNormal(tgtPos-srcPos)* transValue;
-
-			return tweeny::from(srcPos.x, srcPos.y)
-				.to(dstPos.x, dstPos.y)
-				.via(skillTween.prev_tween)
-				.during(skillAffect.prev_ticks)
-				.to(srcPos.x, srcPos.y)
-				.via(skillTween.post_tween)
-				.during(skillAffect.post_ticks)
-				.onStep([e, this, srcPos](auto& t, float x, float y) {
-						if (_context.registry().valid(e.source)) {
-							auto& srcTrans = _context.registry().get<CompTransform>(e.source);
-							if(t.isFinished()) {
-								srcTrans.visual_offset = { 0.0f, 0.0f };
-								return true;
-							}
-
-							srcTrans.visual_offset = Vec2{ x, y } - srcPos;
-						}
-						return false;
-					});
-		} 
-		
-		if(skillTween.trans_type == TweenTransform::Scale)
-		{
-			auto& srcSize = srcTrans.size;
-			auto transValue = skillTween.trans_value;
-			auto dstSize = srcSize + Vec2{transValue, transValue};
-
-			return tweeny::from(srcSize.x, srcSize.y)
-				.to(dstSize.x, dstSize.y)
-				.via(skillTween.prev_tween)
-				.during(skillAffect.prev_ticks)
-				.to(srcSize.x, srcSize.y)
-				.via(skillTween.post_tween)
-				.during(skillAffect.post_ticks)
-				.onStep([e, this](auto& t, float x, float y) {
-						if (_context.registry().valid(e.source)) {
-							auto& srcTrans = _context.registry().get<CompTransform>(e.source);
-							srcTrans.size = { x, y };
-							//_context.scene().setObjectPos(e.source, srcTrans.position);
-						}
-						return false;
-					});
-		}
-
-		return tweeny::tween<float, float>{};
+		// 只走时间，不改实体视觉：前摇后摇的表现在 effect 里
+		return tweeny::from(0.0f, 0.0f)
+			.to(0.0f, 0.0f)
+			.during(skillAffect.prev_ticks)
+			.to(0.0f, 0.0f)
+			.during(skillAffect.post_ticks);
 	}
 
 	void SkillSystem::onCastSkillToPos(const EvtCastSkillToPos& e)
@@ -250,7 +186,26 @@ namespace game
 		skillComm.state = SkillState::Launching;
 
 		auto& skillTween = _context.registry().get<CompSkillSpell>(e.skill);
-		skillTween.tween = makeSkillSpellTween(e);
+
+		// tween 只负责计时，前摇/后摇的视觉表现由 effect 完成
+		skillTween.tween = makeSkillTimerTween(e);
+
+		const auto* pEffects = _context.registry().try_get<CompSkillEffects>(e.skill);
+		if (pEffects && !pEffects->cast.empty())
+		{
+			_context.dispatcher().trigger(EvtCreateEffect{ pEffects->cast, e.source });
+
+			// 位移类施法特效朝目标方向（普攻前冲）
+			if (_context.registry().valid(e.target))
+			{
+				auto* srcTrans = _context.registry().try_get<CompTransform>(e.source);
+				auto* dstTrans = _context.registry().try_get<CompTransform>(e.target);
+				if (srcTrans && dstTrans)
+				{
+					setEffectMotionDirection(e.source, dstTrans->position - srcTrans->position);
+				}
+			}
+		}
 		skillTween.tween.onPoint([e, this](auto& t, float x, float y) {
 				if (_context.registry().valid(e.source) == false || t.isFinished()) {
 					return true;
@@ -261,10 +216,16 @@ namespace game
 			});
 
 		skillTween.tween.onStep([e, this](auto& t, float x, float y) {
-			if (t.isFinished()) {
-				auto& skillComm = _context.registry().get<CompSkillComm>(e.skill);
-				skillComm.state = SkillState::Cooling;
+			if (t.isFinished() && _context.registry().valid(e.skill))
+			{
+				auto* skillComm = _context.registry().try_get<CompSkillComm>(e.skill);
+
+				if (skillComm)
+				{
+					skillComm->state = SkillState::Cooling;
+				}
 			}
+
 			return false;
 		});
 	}
@@ -749,12 +710,17 @@ namespace game
 			.during(200);
 
 		// 生效，等200ms再销毁，立刻摧毁显得效果僵硬
-		compShoot.tween.onPoint([this, srcid, skill, target, hitEffect = compProjectile.hit_effect, hitTargets](auto& t, float x, float y) {
+		compShoot.tween.onPoint([this, srcid, skill, tarid, target, hitTargets](auto& t, float x, float y) {
 			if (t.isFinished()) {
 				return true;
 			}
 
-			_context.objectManager().createParticleEffect(target, hitEffect);
+			// 命中表现由 effect 完成
+			const auto* pEffects = _context.registry().try_get<CompSkillEffects>(skill);
+			if (pEffects && !pEffects->hit.empty() && _context.registry().valid(tarid))
+			{
+				_context.dispatcher().trigger(EvtCreateEffect{ pEffects->hit, tarid });
+			}
 
 			EvtSkillHitPos e;
 			e.source = srcid;
@@ -1014,59 +980,41 @@ namespace game
 
 	void SkillSystem::onRoleUnderAttackEffect(const EvtRoleOnAttack& e)
 	{
-		auto underatk = _context.registry().try_get<CompUnderAttack>(e.target);
-		if(!underatk)
+		// 受击表现由 effect 完成，旧的后仰 tween 已移除
+		const auto* pEffects = _context.registry().try_get<CompSkillEffects>(e.skill);
+		if (!pEffects || pEffects->hit.empty())
 		{
 			return;
 		}
 
-		auto& targetNameComp = _context.registry().get<CompNameId>(e.target);
-		auto& skillNameComp = _context.registry().get<CompNameId>(e.skill);
+		if (!_context.registry().valid(e.target))
+		{
+			return;
+		}
 
-		//LogInfo("object: id({}), cfg({}), name({}) On Attack !!! skill.cfg({}), skill.name({})", 
-		//	(uint32_t)targetNameComp.id, targetNameComp.cfg_id, targetNameComp.name, skillNameComp.cfg_id, skillNameComp.name);
+		_context.dispatcher().trigger(EvtCreateEffect{ pEffects->hit, e.target });
 
-		auto& srcTrans = _context.registry().get<CompTransform>(e.source);
-		auto& dstTrans = _context.registry().get<CompTransform>(e.target);
-		auto& skillAffect = _context.registry().get<CompSkillAffect>(e.skill);
+		// 位移类子特效朝「攻击者 -> 目标」的方向后仰
+		auto* srcTrans = _context.registry().try_get<CompTransform>(e.source);
+		auto* dstTrans = _context.registry().try_get<CompTransform>(e.target);
+		if (srcTrans && dstTrans)
+		{
+			setEffectMotionDirection(e.target, dstTrans->position - srcTrans->position);
+		}
+	}
 
-		const auto& srcPos = srcTrans.position;
-		const auto& rolePos = dstTrans.position;
+	void SkillSystem::setEffectMotionDirection(entt::entity actor, const Vec2& dir)
+	{
+		auto* compEffect = _context.registry().try_get<CompEffect>(actor);
+		if (!compEffect || !compEffect->effect)
+		{
+			return;
+		}
 
-		auto offset = SafeNormal(rolePos - srcPos) * underatk->motion_offset;
-		auto dstPos = rolePos + offset;
-
-		underatk->under_attack = true;
-		underatk->tween = tweeny::from(rolePos.x, rolePos.y)
-
-			.to(dstPos.x, dstPos.y)
-			.via(underatk->prev_tween)
-			.during(underatk->during / 2)
-
-			.to(rolePos.x, rolePos.y)
-			.via(underatk->post_tween)
-			.during(underatk->during / 2)
-
-			.onStep([e, this, rolePos](auto& t, float x, float y) 
-			{
-				if (_context.registry().valid(e.target)) 
-				{
-					auto& dstTrans = _context.registry().get<CompTransform>(e.target);
-					if(t.isFinished())
-					{
-						dstTrans.visual_offset = { 0.0f, 0.0f };
-						auto underatk = _context.registry().try_get<CompUnderAttack>(e.target);
-						if(underatk) 
-						{
-							underatk->under_attack = false;
-						}
-						return false;
-					}
-
-					dstTrans.visual_offset = Vec2{ x, y } - rolePos;
-				}
-				return false;
-			});
+		compEffect->effect->forEachSubEffect<EffectMotion>([&dir](EffectMotion* motion)
+		{
+			motion->setDirection(dir);
+		});
 	}
 
 	void SkillSystem::onTrapPeriodExec(entt::entity srcid, entt::entity skill, entt::entity trap)

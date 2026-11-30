@@ -192,7 +192,11 @@ namespace ui
             }
         }
 
-        _forms.push_back(form);
+        // 表单不存在时不要塞空指针进去，否则后续 update/draw 会解引用崩溃
+        if (form)
+        {
+            _forms.push_back(form);
+        }
     }
 
     void GuiManager::onWindowResized(const Vec2& size)

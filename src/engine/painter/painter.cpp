@@ -31,6 +31,23 @@ namespace engine
 			return Vec2{ delta.x * cosA - delta.y * sinA, delta.x * sinA + delta.y * cosA } + center;
 		}
 
+		// 取矩形绕中心旋转后的四个角：左上、右上、右下、左下
+		void makeRotatedCorners(const Rect& rect, float radian, Vec2 out[4])
+		{
+			const Vec2 center = { rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f };
+			const Vec2 corners[4] = {
+				{ rect.x,          rect.y          },
+				{ rect.x + rect.w, rect.y          },
+				{ rect.x + rect.w, rect.y + rect.h },
+				{ rect.x,          rect.y + rect.h }
+			};
+
+			for (int i = 0; i < 4; ++i)
+			{
+				out[i] = rotatePoint(corners[i], center, radian);
+			}
+		}
+
 		float lengthSquared(const Vec2& value)
 		{
 			return value.x * value.x + value.y * value.y;
@@ -111,8 +128,24 @@ namespace engine
 		_clipStack.pop_back();
 	}
 
-	void Painter::fillRect(const Color& color, const Rect& rect, float round)
+	void Painter::fillRect(const Color& color, const Rect& rect, float round, float radian)
 	{
+		if (std::abs(radian) > kEpsilon)
+		{
+			// 旋转时放弃圆角
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+
+			_path.clear();
+			for (const auto& corner : corners)
+			{
+				pathLineTo(corner);
+			}
+
+			pathFillConvex(color);
+			return;
+		}
+
 		Vec2 tl = rect.pos();
 		Vec2 br = rect.pos() + rect.size();
 
@@ -126,8 +159,24 @@ namespace engine
 		pathFillConvex(color);
 	}
 
-	void Painter::drawRect(const Color& color, const Rect& rect, float round, float thickness)
+	void Painter::drawRect(const Color& color, const Rect& rect, float round, float thickness, float radian)
 	{
+		if (std::abs(radian) > kEpsilon)
+		{
+			// 旋转时放弃圆角
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+
+			_path.clear();
+			for (const auto& corner : corners)
+			{
+				pathLineTo(corner);
+			}
+
+			pathStroke(color, true, thickness);
+			return;
+		}
+
 		Vec2 tl = rect.pos();
 		Vec2 br = rect.pos() + rect.size();
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- 全屏对象属性面板：背景半透明，信息表格居中且不透明 -->
+<form maximize="true" ground_color="#000000A0">
+    <!-- 左右留白交给居中布局，上下只留 20，让表格尽量高 -->
+    <vlayout name="vlay_root" pad="0,20" space="16" accept_event="false">
+        <hlayout name="hlay_center" accept_event="false">
+            <widget accept_event="false"/>
+
+            <!-- 标题与表格同宽，整体居中 -->
+            <vlayout name="vlay_panel" size="640,0" space="16" accept_event="false">
+                <hlayout name="hlay_title" size="0,56" space="12" accept_event="false">
+                    <label name="lbl_title" size="140,0" text="对象信息" text_color="#FFEAA0FF" font_name="fonts/msyh.ttf" font_size="26" align="left" text_padding="0,12" accept_event="false"/>
+                    <label name="lbl_name" size="190,0" text="" text_color="#F5DE89FF" font_name="fonts/msyh.ttf" font_size="22" align="left" text_padding="0,14" accept_event="false"/>
+                    <label name="lbl_level" size="120,0" text="" text_color="#FFFFFFFF" font_name="fonts/msyh.ttf" font_size="20" align="left" text_padding="0,15" accept_event="false"/>
+                    <widget accept_event="false"/>
+                    <button name="btn_close" size="100,0" text="关闭" text_color="#FFFFFFFF" text_color_hover="#FFF0A6FF" ground_color="#3A3F53FF" ground_color_hover="#4E5878FF" border_color="#D8C47AFF" border_size="1" font_name="fonts/msyh.ttf" font_size="20" text_padding="0,15"/>
+                </hlayout>
+
+                <table name="table_props" ground_color="#1E2233F2" border_color="#D8C47AFF" border_size="2"
+                       row_height="25" font_name="fonts/msyh.ttf" font_size="18"
+                       text_color="#E8ECF5FF" select_color="#3A4A6AFF" line_color="#39415CFF">
+                    <header height="38" bg_color="#2C3350FF" text_color="#F5DE89FF">
+                        <column title="@ui_attr_name" width="160" align="left"/>
+                        <column title="@ui_attr_value" width="0" align="right"/>
+                    </header>
+                </table>
+            </vlayout>
+
+            <widget accept_event="false"/>
+        </hlayout>
+    </vlayout>
+</form>

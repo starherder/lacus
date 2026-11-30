@@ -1,4 +1,4 @@
-﻿#include "ui_utils.h"
+#include "ui_utils.h"
 
 #include "utility/translator.h"
 
@@ -124,6 +124,12 @@ Align WidgetUtils::getAlign(const std::string& str)
 
 void WidgetUtils::parseColorIfValid(Color& color, const char* hex)
 {
+    // 属性没配置时 Attribute() 返回 nullptr，直接构造 std::string 会崩
+    if (!hex)
+    {
+        return;
+    }
+
     auto c = Color::parseHexString(hex);
     if (c.isValid()) color = c;
 }

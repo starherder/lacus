@@ -26,8 +26,8 @@ namespace engine
 		void pushClipRect(const Rect& rect) override;
 		void popClipRect() override;
 
-		void fillRect(const Color& color, const Rect& rect, float round = 0) override;
-		void drawRect(const Color& color, const Rect& rect, float round = 0, float thickness = 1) override;
+		void fillRect(const Color& color, const Rect& rect, float round = 0, float radian = 0.0f) override;
+		void drawRect(const Color& color, const Rect& rect, float round = 0, float thickness = 1, float radian = 0.0f) override;
 
 		void drawCircle(const Color& color, const Vec2& center, float radius, int segments = 12, float thickness = 1.0f) override;
 		void fillCircle(const Color& color, const Vec2& center, float radius, int segments = 12) override;

@@ -1,4 +1,4 @@
-﻿#include "base_widgets.h"
+#include "base_widgets.h"
 #include "gui_manager.h"
 #include "magic_enum/magic_enum.h"
 #include "ui_utils.h"
@@ -20,6 +20,7 @@ namespace ui
     DeclareWidgetType(ProgressBar, "progress");
     DeclareWidgetType(SliderBar, "slider");
     DeclareWidgetType(ListBox, "list");
+    DeclareWidgetType(TableBox, "table");
     
     // --------------------------------------------------------------------
 
@@ -959,6 +960,516 @@ namespace ui
 
         _itemHeight = WidgetUtils::parseMetric(node->Attribute("item_height"), 25.0f);
         return true;
+    }
+
+    // ------------------------------------------------------------------------------------------
+
+    TableBox::TableBox(const std::string& name, Widget* parent) : Group(name, parent)
+    {
+        // 表格需要自己接收点击，才能换算成被点击的行
+        setAcceptEvent(true);
+        adjust();
+    }
+
+    TableBox::~TableBox()
+    {
+    }
+
+    int TableBox::addColumn(const std::string& title, float width, Align align)
+    {
+        Column col;
+        col.title = title;
+        col.width = width;
+        col.align = align;
+
+        _columns.push_back(col);
+
+        return (int)_columns.size() - 1;
+    }
+
+    void TableBox::clearColumns()
+    {
+        _columns.clear();
+        _selectIndex = -1;
+    }
+
+    const TableBox::Column& TableBox::column(int index) const
+    {
+        static const Column emptyColumn;
+
+        if (index < 0 || (size_t)index >= _columns.size())
+        {
+            return emptyColumn;
+        }
+
+        return _columns[index];
+    }
+
+    int TableBox::addRow(const std::vector<std::string>& cells)
+    {
+        _rows.push_back(cells);
+        adjust();
+
+        return (int)_rows.size() - 1;
+    }
+
+    bool TableBox::setCellText(int row, int column, const std::string& text)
+    {
+        if (row < 0 || (size_t)row >= _rows.size())
+        {
+            return false;
+        }
+
+        if (column < 0 || (size_t)column >= _columns.size())
+        {
+            return false;
+        }
+
+        auto& cells = _rows[row];
+        if ((size_t)column >= cells.size())
+        {
+            cells.resize(_columns.size());
+        }
+
+        cells[column] = text;
+
+        return true;
+    }
+
+    void TableBox::clearRows()
+    {
+        _rows.clear();
+        _selectIndex = -1;
+
+        adjust();
+    }
+
+    void TableBox::setSelectIndex(int index)
+    {
+        if (index < -1)
+        {
+            return;
+        }
+
+        if (index >= 0 && (size_t)index >= _rows.size())
+        {
+            return;
+        }
+
+        if (_selectIndex == index)
+        {
+            return;
+        }
+
+        _selectIndex = index;
+
+        on_row_select.emit(index);
+    }
+
+    void TableBox::setRowHeight(float height)
+    {
+        _rowHeight = std::max(1.0f, height);
+
+        adjust();
+    }
+
+    void TableBox::setHeaderHeight(float height)
+    {
+        _headerHeight = std::max(0.0f, height);
+
+        adjust();
+    }
+
+    void TableBox::setFont(const std::string& name, int size)
+    {
+        _fontName = name;
+        _fontSize = size;
+
+        adjust();
+    }
+
+    void TableBox::setScrollOffset(float offset)
+    {
+        _scrollOffset = std::clamp(offset, 0.0f, maxScrollOffset());
+    }
+
+    bool TableBox::acceptChildElement(XmlNode* node) const
+    {
+        // 表头配置不是控件
+        return node && std::string(node->Name()) != "header";
+    }
+
+    void TableBox::parseHeader(XmlNode* node)
+    {
+        if (!node)
+        {
+            return;
+        }
+
+        // 表头高度与文字颜色，不配就沿用 XML 属性或默认值
+        setHeaderHeight(WidgetUtils::parseMetric(node->Attribute("height"), _headerHeight));
+
+        WidgetUtils::parseColorIfValid(_headerBgColor, node->Attribute("bg_color"));
+        WidgetUtils::parseColorIfValid(_headerTextColor, node->Attribute("text_color"));
+
+        // 列：title 列名，width 列宽（0 为均分剩余宽度），align 对齐
+        for (auto* col = node->FirstChildElement("column"); col; col = col->NextSiblingElement("column"))
+        {
+            auto title = WidgetUtils::parseTextAttribute(col->Attribute("title"));
+            float width = WidgetUtils::parseMetric(col->Attribute("width"), 0.0f);
+
+            const char* alignStr = col->Attribute("align");
+            Align align = alignStr ? WidgetUtils::getAlign(alignStr) : Align::Left;
+
+            addColumn(title, width, align);
+        }
+    }
+
+    bool TableBox::onLoad(XmlNode* node)
+    {
+        if (!node)
+        {
+            return false;
+        }
+
+        // 先解析表头配置，Group::onLoad 会跳过 <header> 本身
+        parseHeader(node->FirstChildElement("header"));
+
+        if (!Group::onLoad(node))
+        {
+            return false;
+        }
+
+        setHeaderHeight(WidgetUtils::parseMetric(node->Attribute("header_height"), _headerHeight));
+        setRowHeight(WidgetUtils::parseMetric(node->Attribute("row_height"), _rowHeight));
+
+        _fontName = node->Attribute("font_name");
+        _fontName = _fontName.empty() ? Label::DefaultFontName : _fontName;
+        _fontSize = (int)WidgetUtils::parseMetric(node->Attribute("font_size"), (float)Label::DefaultFontSize);
+
+        WidgetUtils::parseColorIfValid(_headerBgColor, node->Attribute("header_bg_color"));
+        WidgetUtils::parseColorIfValid(_headerTextColor, node->Attribute("header_text_color"));
+        WidgetUtils::parseColorIfValid(_textColor, node->Attribute("text_color"));
+        WidgetUtils::parseColorIfValid(_selectColor, node->Attribute("select_color"));
+        WidgetUtils::parseColorIfValid(_lineColor, node->Attribute("line_color"));
+
+        adjust();
+
+        return true;
+    }
+
+    void TableBox::onSizeChanged(const Vec2& oldPos, const Vec2& newPos)
+    {
+        Group::onSizeChanged(oldPos, newPos);
+
+        // 尺寸变化后可视区域变了，重新夹取滚动偏移
+        setScrollOffset(_scrollOffset);
+    }
+
+    void TableBox::adjust()
+    {
+        if (_fontSize <= 0)
+        {
+            _fontSize = Label::DefaultFontSize;
+        }
+
+        if (_fontName.empty())
+        {
+            _fontName = Label::DefaultFontName;
+        }
+
+        int fontPixelSize = std::max(1, (int)std::round(GuiManager::inst().uiToScreenScalar((float)_fontSize)));
+        _font = GuiManager::inst().fontManager().get(HashString(_fontName.c_str()), fontPixelSize);
+        _fontMetricsVersion = GuiManager::inst().metrics().version;
+
+        setScrollOffset(_scrollOffset);
+    }
+
+    float TableBox::columnWidth(int index) const
+    {
+        if (index < 0 || (size_t)index >= _columns.size())
+        {
+            return 0.0f;
+        }
+
+        if (_columns[index].width > 0.0f)
+        {
+            return _columns[index].width;
+        }
+
+        // 没有指定宽度的列均分剩余宽度
+        float fixedWidth = 0.0f;
+        int autoCount = 0;
+
+        for (auto& col : _columns)
+        {
+            if (col.width > 0.0f)
+            {
+                fixedWidth += col.width;
+            }
+            else
+            {
+                autoCount++;
+            }
+        }
+
+        if (autoCount <= 0)
+        {
+            return 0.0f;
+        }
+
+        float restWidth = std::max(0.0f, size().x - fixedWidth);
+
+        return restWidth / (float)autoCount;
+    }
+
+    float TableBox::columnOffset(int index) const
+    {
+        float offset = 0.0f;
+
+        for (int i = 0; i < index; ++i)
+        {
+            offset += columnWidth(i);
+        }
+
+        return offset;
+    }
+
+    float TableBox::contentHeight() const
+    {
+        return _headerHeight + _rowHeight * (float)_rows.size();
+    }
+
+    float TableBox::maxScrollOffset() const
+    {
+        return std::max(0.0f, contentHeight() - size().y);
+    }
+
+    int TableBox::rowAt(const Vec2& localPos) const
+    {
+        if (localPos.y < _headerHeight)
+        {
+            return -1;
+        }
+
+        float rowTop = localPos.y - _headerHeight + _scrollOffset;
+        if (rowTop < 0.0f)
+        {
+            return -1;
+        }
+
+        int index = (int)(rowTop / _rowHeight);
+        if (index < 0 || (size_t)index >= _rows.size())
+        {
+            return -1;
+        }
+
+        return index;
+    }
+
+    void TableBox::draw()
+    {
+        if (!visible())
+        {
+            return;
+        }
+
+        if (_fontMetricsVersion != GuiManager::inst().metrics().version)
+        {
+            adjust();
+        }
+
+        auto& gui = GuiManager::inst();
+        bool pushedClip = clipChildren();
+
+        if (pushedClip)
+        {
+            gui.painter().pushClipRect(gui.uiToScreenRect(getClipRect()));
+        }
+
+        // 先画控件自身背景，再叠加表格内容
+        Widget::draw();
+
+        drawHeader();
+        drawRows();
+        drawGridLines();
+
+        for (auto& child : children())
+        {
+            child->draw();
+        }
+
+        if (pushedClip)
+        {
+            gui.painter().popClipRect();
+        }
+    }
+
+    void TableBox::drawHeader()
+    {
+        if (_columns.empty())
+        {
+            return;
+        }
+
+        auto& gui = GuiManager::inst();
+        auto absPos = getAbsPos();
+
+        Rect headerRect = { absPos.x, absPos.y, size().x, _headerHeight };
+        if (_headerBgColor.isValid())
+        {
+            gui.painter().fillRect(_headerBgColor, gui.uiToScreenRect(headerRect));
+        }
+
+        for (int i = 0; i < (int)_columns.size(); ++i)
+        {
+            Rect cell = { absPos.x + columnOffset(i), absPos.y, columnWidth(i), _headerHeight };
+            drawCellText(_columns[i].title, cell, _columns[i].align, _headerTextColor);
+        }
+    }
+
+    void TableBox::drawRows()
+    {
+        if (_rows.empty())
+        {
+            return;
+        }
+
+        auto& gui = GuiManager::inst();
+        auto absPos = getAbsPos();
+
+        float viewTop = absPos.y + _headerHeight;
+        float viewBottom = absPos.y + size().y;
+
+        for (int row = 0; row < (int)_rows.size(); ++row)
+        {
+            float rowTop = viewTop + _rowHeight * (float)row - _scrollOffset;
+
+            // 完全滚到表头之上或可视区之下的行直接跳过
+            if (rowTop + _rowHeight <= viewTop)
+            {
+                continue;
+            }
+
+            if (rowTop >= viewBottom)
+            {
+                break;
+            }
+
+            if (row == _selectIndex)
+            {
+                Rect rowRect = { absPos.x, rowTop, size().x, _rowHeight };
+                gui.painter().fillRect(_selectColor, gui.uiToScreenRect(rowRect));
+            }
+
+            auto& cells = _rows[row];
+            for (int col = 0; col < (int)_columns.size() && (size_t)col < cells.size(); ++col)
+            {
+                Rect cell = { absPos.x + columnOffset(col), rowTop, columnWidth(col), _rowHeight };
+                drawCellText(cells[col], cell, _columns[col].align, _textColor);
+            }
+        }
+    }
+
+    void TableBox::drawGridLines()
+    {
+        if (_columns.empty())
+        {
+            return;
+        }
+
+        auto& gui = GuiManager::inst();
+        auto absPos = getAbsPos();
+
+        float thickness = std::max(1.0f, gui.uiToScreenScalar(1.0f));
+        float viewTop = absPos.y + _headerHeight;
+        float viewBottom = absPos.y + size().y;
+        float right = absPos.x + size().x;
+
+        // 每行底部横线
+        for (int row = 0; row < (int)_rows.size(); ++row)
+        {
+            float y = viewTop + _rowHeight * (float)(row + 1) - _scrollOffset;
+            if (y <= viewTop || y > viewBottom)
+            {
+                continue;
+            }
+
+            gui.painter().drawLine(_lineColor,
+                gui.uiToScreenPoint({ absPos.x, y }),
+                gui.uiToScreenPoint({ right, y }), thickness);
+        }
+
+        // 每列右边界
+        for (int col = 0; col < (int)_columns.size(); ++col)
+        {
+            float x = absPos.x + columnOffset(col) + columnWidth(col);
+            if (x <= absPos.x || x > right)
+            {
+                continue;
+            }
+
+            gui.painter().drawLine(_lineColor,
+                gui.uiToScreenPoint({ x, absPos.y }),
+                gui.uiToScreenPoint({ x, viewBottom }), thickness);
+        }
+
+        // 表头底线不随滚动移动，单独画一条
+        gui.painter().drawLine(_lineColor,
+            gui.uiToScreenPoint({ absPos.x, viewTop }),
+            gui.uiToScreenPoint({ right, viewTop }), thickness);
+    }
+
+    void TableBox::drawCellText(const std::string& text, const Rect& cell, Align align, const Color& color)
+    {
+        if (text.empty() || !_font)
+        {
+            return;
+        }
+
+        auto& gui = GuiManager::inst();
+        auto textSize = gui.screenToUiDelta(gui.renderer().getTextSize(text, _font));
+
+        const float padding = 4.0f;
+
+        float x = cell.x + padding;
+        float y = cell.y + (cell.h - textSize.y) * 0.5f;
+
+        if (align == Align::Center)
+        {
+            x = cell.x + (cell.w - textSize.x) * 0.5f;
+        }
+        else if (align == Align::Right)
+        {
+            x = cell.x + cell.w - textSize.x - padding;
+        }
+
+        // 文字超出单元格时裁剪，避免压到相邻列
+        gui.painter().pushClipRect(gui.uiToScreenRect(cell));
+        gui.painter().drawText(text, _font, gui.uiToScreenPoint({ x, y }), color);
+        gui.painter().popClipRect();
+    }
+
+    void TableBox::onMouseLeftClick(const Vec2& pos)
+    {
+        int row = rowAt(pos - getAbsPos());
+        if (row < 0)
+        {
+            return;
+        }
+
+        setSelectIndex(row);
+    }
+
+    void TableBox::onMouseWheel(const Vec2& pos, float dir)
+    {
+        if (maxScrollOffset() <= 0.0f)
+        {
+            return;
+        }
+
+        // 与 ExpandGroup 的方向保持一致：dir 为正时向上滚动
+        setScrollOffset(_scrollOffset - dir * _rowHeight);
     }
 
 }

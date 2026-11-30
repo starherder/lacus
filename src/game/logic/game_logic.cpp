@@ -19,6 +19,7 @@
 #include "game/ui/imform_debug.h"
 #include "game/ui/form_result.h"
 #include "game/ui/form_chess_tip.h"
+#include "game/ui/form_obj_prop.h"
 
 #include "game/logic/game_play_tile_battle.h"
 
@@ -335,16 +336,17 @@ namespace game
         {
             ui::GuiManager::inst().showForm<FormMain>("form_main", _context);
 
-            auto form = ui::GuiManager::inst().showForm<FormChessTip>("form_chess_tip", _context);
-            if (form)
-            {
-                form->setVisible(false);
-            }
+            //auto form = ui::GuiManager::inst().showForm<FormChessTip>("form_chess_tip", _context);
+            //if (form)
+            //{
+            //    form->setVisible(false);
+            //}
         }
         else
         {
             ui::GuiManager::inst().closeForm("form_main");
-            ui::GuiManager::inst().closeForm("form_chess_tip");
+            //ui::GuiManager::inst().closeForm("form_chess_tip");
+            ui::GuiManager::inst().closeForm("form_obj_prop");
         }
 
     }
@@ -414,6 +416,7 @@ namespace game
 
     void GameLogic::onSceneObjectHover(entt::entity obj)
     {
+        /*
         auto comm = _context.registry().try_get<CompComm>(obj);
         if (comm && comm->type == ObjectType::Npc)
         {
@@ -424,10 +427,12 @@ namespace game
                 form->showChessTip(obj);
             }
         }
+        */
     }
     
     void GameLogic::onSceneObjectLeave(entt::entity obj)
     {
+        /*
         auto comm = _context.registry().try_get<CompComm>(obj);
         if (comm && comm->type == ObjectType::Npc)
         {
@@ -437,6 +442,7 @@ namespace game
                 form->setVisible(false);
             }
         }
+        */
     }
 
 }

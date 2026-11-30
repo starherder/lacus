@@ -7,6 +7,10 @@
   "distance": 420,
   "cd_ticks": 1800,
   "sound": "audio/bot/arrow.wav",
+  "effects": {
+      "cast": "fx_cast_scale",
+      "hit": "fx_hit"
+  },
 
   "affect": {
     "prev_ticks": 200,

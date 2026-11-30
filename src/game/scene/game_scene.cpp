@@ -179,7 +179,10 @@ Rect GameScene::getDisplayAABB(const CompTransform& trans)
         gridSize.y % 2 == 0 ? (gridSize.y / 2.0f - 0.5f) * tile.y : 0.0f
     };
 
-    return Rect{ trans.position + trans.visual_offset - trans.size / 2.0f + offset, trans.size };
+    // 显示尺寸受 scale 影响（特效缩放用），网格占位仍按 size 计算
+    Vec2 scaledSize = { trans.size.x * trans.scale.x, trans.size.y * trans.scale.y };
+
+    return Rect{ trans.position + trans.visual_offset - scaledSize / 2.0f + offset, scaledSize };
 }
 
 Vec2 GameScene::normalToGridPos(const Vec2& pos)

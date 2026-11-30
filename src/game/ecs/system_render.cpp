@@ -1,6 +1,9 @@
-﻿#include "system_render.h"
+#include "system_render.h"
 #include "game/game_config.h"
 #include "engine/animation.h"
+#include "effect/comp_effect.h"
+
+#include <algorithm>
 
 namespace game 
 {
@@ -418,17 +421,6 @@ void RenderSystem::drawObjects(DisplayLayer layer)
         }
 
         int alpha = 255;
-        auto pdead = _context.registry().try_get<CompDead>(ent);
-        if(pdead)
-        {
-            auto total = _context.gameConfig().dying_ticks;
-            auto half = total / 2.0f;
-            if (pdead->ticks > half)
-            {
-                alpha = (int)(256 * (1.0f - ((pdead->ticks - half) / half)));
-                alpha = std::clamp(alpha, 0, 255);
-            }
-        }
 
         // dragging tip
         auto dragComp = _context.registry().try_get<CompDragging>(ent);
@@ -443,40 +435,53 @@ void RenderSystem::drawObjects(DisplayLayer layer)
             painter.drawRect(dragComp->border_color, dstrect, corner, dragComp->border_size);
         }
 
-        auto dead_ground_color = _context.gameConfig().display.chess_dead_ground_color;
-        auto dead_border_color = _context.gameConfig().display.chess_dead_border_color;
-        auto dead_font_color = _context.gameConfig().display.chess_dead_font_color;
+        // 死亡表现由 effect 负责，这里不再按 CompDead 淡出或换死亡配色
+        Color ground_color = getGroundColor(pCompComm->side);
+        Color border_color = getBorderColor(pCompComm->side);
+        Color font_color = getFontColor(pCompComm->side);
 
-        Color ground_color = pdead ? dead_ground_color : getGroundColor(pCompComm->side);
-        Color border_color = pdead ? dead_border_color : getBorderColor(pCompComm->side);
-        Color font_color = pdead ? dead_font_color : getFontColor(pCompComm->side);
+        // 特效的颜色/透明度覆盖
+        float alpha_mul = 1.0f;
+        if (auto* tint = _context.registry().try_get<CompEffectTint>(ent))
+        {
+            if (tint->override_color)
+            {
+                ground_color = tint->color;
+                border_color = tint->color;
+                font_color = tint->color;
+            }
+
+            alpha_mul = std::clamp(tint->alpha_mul, 0.0f, 1.0f);
+        }
 
         // draw back_ground
         {
-            ground_color.a = alpha;
-            border_color.a = alpha;
+            ground_color.a = (uint8_t)std::clamp((float)alpha * alpha_mul, 0.0f, 255.0f);
+            border_color.a = (uint8_t)std::clamp((float)alpha * alpha_mul, 0.0f, 255.0f);
 
             if (display.ground_texture != nullptr)
             { 
-                painter.drawTexTile(display.ground_texture, dstrect, 0.0f, corner, ground_color);
+                painter.drawTexTile(display.ground_texture, dstrect, transform.rotation.x, corner, ground_color);
             }
             else
             {
-                painter.fillRect(ground_color, dstrect, corner);
+                painter.fillRect(ground_color, dstrect, corner, transform.rotation.x);
 
                 // draw border
                 {
-                    painter.drawRect(border_color, dstrect, corner);
+                    painter.drawRect(border_color, dstrect, corner, 1.0f, transform.rotation.x);
                 }
             }
         }
 
         // draw fore_ground
         {
+            font_color.a = (uint8_t)std::clamp((float)font_color.a * alpha_mul, 0.0f, 255.0f);
+
             auto fore_color = getForeColor(pCompComm->side);
             if (display.texture != nullptr)
             {
-                painter.drawTexTile(display.texture, dstrect, 0.0f, corner, fore_color);
+                painter.drawTexTile(display.texture, dstrect, transform.rotation.x, corner, fore_color);
             }
             else
             {

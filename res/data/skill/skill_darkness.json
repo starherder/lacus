@@ -3,6 +3,10 @@
     "type" : "other",
     "name" : "text_skill_darkness",
     "desc" : "text_skill_drakness_desc",
+    "effects": {
+        "cast": "fx_cast_scale",
+        "hit": "fx_hit"
+    },
 
     "distance" : 0,
     "cd_ticks" : 1000,

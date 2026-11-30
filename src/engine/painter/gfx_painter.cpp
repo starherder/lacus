@@ -5,10 +5,32 @@
 
 #include "SDL3_gfx/SDL3_gfxPrimitives.h"
 
+#include <cmath>
+
 #define fail_return(p) if(!p) {return;}
 
 namespace engine
 {
+	namespace
+	{
+		// 取矩形绕中心旋转后的四个角：左上、右上、右下、左下
+		void makeRotatedCorners(const Rect& rect, float radian, Vec2 out[4])
+		{
+			const Vec2 center = { rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f };
+			const Vec2 corners[4] = {
+				{ rect.x,          rect.y          },
+				{ rect.x + rect.w, rect.y          },
+				{ rect.x + rect.w, rect.y + rect.h },
+				{ rect.x,          rect.y + rect.h }
+			};
+
+			for (int i = 0; i < 4; ++i)
+			{
+				out[i] = Geometry::RotatePoint(corners[i], center, radian);
+			}
+		}
+	}
+
 	GfxPainter::GfxPainter(Application& app) : IPainter(app)
 	{
 	}
@@ -64,8 +86,29 @@ namespace engine
 		}
 	}
 
-	void GfxPainter::fillRect(const Color& color, const Rect& rect, float round)
+	void GfxPainter::fillRect(const Color& color, const Rect& rect, float round, float radian)
 	{
+		if (std::abs(radian) > 1e-6f)
+		{
+			// 旋转时放弃圆角，用两个三角形填充
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+
+			const SDL_FColor fcolor = (SDL_FColor)color;
+
+			SDL_Vertex vertices[4];
+			for (int i = 0; i < 4; ++i)
+			{
+				vertices[i].position = { corners[i].x, corners[i].y };
+				vertices[i].color = fcolor;
+				vertices[i].tex_coord = { 0.0f, 0.0f };
+			}
+
+			const int indices[6] = { 0, 1, 2, 0, 2, 3 };
+			_application.renderer().drawGeometry(nullptr, vertices, 4, indices, 6);
+			return;
+		}
+
 		auto cint = color.toUint32();
 
 		auto sdlRenderer = _application.renderer().getSdlRenderer();
@@ -85,8 +128,21 @@ namespace engine
 		}
 	}
 
-	void GfxPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness)
+	void GfxPainter::drawRect(const Color& color, const Rect& rect, float round, float thickness, float radian)
 	{
+		if (std::abs(radian) > 1e-6f)
+		{
+			// 旋转时放弃圆角
+			Vec2 corners[4];
+			makeRotatedCorners(rect, radian, corners);
+
+			for (int i = 0; i < 4; ++i)
+			{
+				drawLine(color, corners[i], corners[(i + 1) % 4], thickness);
+			}
+			return;
+		}
+
 		auto sdlRenderer = _application.renderer().getSdlRenderer();
 
 		float left = rect.pos().x;

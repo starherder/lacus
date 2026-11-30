@@ -554,18 +554,6 @@ namespace game
 			_context->registry().emplace<CompMoveCfg>(role, move);
 		}
 
-		CompUnderAttack underATK;
-		if (json.contains("under_attack"))
-		{
-			auto& underAtkJs = json["under_attack"];
-			underATK.during = underAtkJs.value("during", 200);
-			underATK.motion_offset = underAtkJs.value("motion_offset", 10.0f);
-
-			underATK.prev_tween = underAtkJs.value("prev_tween", "");
-			underATK.post_tween = underAtkJs.value("post_tween", "");
-		}
-		_context->registry().emplace<CompUnderAttack>(role, underATK);
-
 		if (json.contains("base_prop")) 
 		{
 			auto& baseJs = json["base_prop"];
@@ -744,6 +732,17 @@ namespace game
 			CompAudio compAudio;
 			compAudio.audio_name = json.value("sound", "");
 			_context->registry().emplace<CompAudio>(skill, compAudio);
+		}
+
+		if (json.contains("effects"))
+		{
+			auto& effectsJs = json["effects"];
+
+			CompSkillEffects compEffects;
+			compEffects.cast = effectsJs.value("cast", "");
+			compEffects.hit = effectsJs.value("hit", "");
+			compEffects.death = effectsJs.value("death", "");
+			_context->registry().emplace<CompSkillEffects>(skill, compEffects);
 		}
 
 		if (json.contains("affect"))

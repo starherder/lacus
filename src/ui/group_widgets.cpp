@@ -1,4 +1,4 @@
-﻿#include "group_widgets.h"
+#include "group_widgets.h"
 #include "base_widgets.h"
 
 #include "gui_manager.h"
@@ -51,6 +51,12 @@ namespace ui
         auto child = node->FirstChildElement();
         while (child)
         {
+            if (!acceptChildElement(child))
+            {
+                child = child->NextSiblingElement();
+                continue;
+            }
+
             auto widget = ui::GuiManager::inst().createWidget(child->Name(), this);
             if (widget)
             {
@@ -65,6 +71,11 @@ namespace ui
         }
 
         return true;
+    }
+
+    bool Group::acceptChildElement(XmlNode* node) const
+    {
+        return node != nullptr;
     }
 
     void Group::update(float delta)

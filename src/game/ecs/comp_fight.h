@@ -44,20 +44,7 @@ namespace game
 		std::string post_tween = "linear";
 
 		TweenTransform trans_type = TweenTransform::Motion;
-		float trans_value; 
-
-		tweeny::tween<float, float> tween;
-	};
-
-	struct CompUnderAttack
-	{
-		bool under_attack = false;
-
-		int during = 200;
-		float motion_offset = 10;
-
-		std::string prev_tween = "quarticIn";
-		std::string post_tween = "quarticOut";
+		float trans_value = 0.0f;
 
 		tweeny::tween<float, float> tween;
 	};
@@ -232,6 +219,15 @@ namespace game
 		float distance = 0.0f;
 	};
 
+	// 技能表现特效名，空字符串表示沿用旧的表现逻辑
+	struct CompSkillEffects
+	{
+		std::string cast;   // 施法前摇/后摇
+		std::string hit;    // 命中目标
+		std::string death;  // 目标死亡（可选，目前由 DeadSystem 统一播放）
+	};
+
+
 	struct CompBuffComm 
 	{
 		std::string cfgid;
@@ -261,6 +257,12 @@ namespace game
 		float cst;
 		float dex;
 		float met;
+
+		// lua funciton to calc lv up attr
+		//std::string lvup_function; 
+
+		// lua function to calc fight prop form base prop
+		//std::string calc_function;
 	};
 
 	// 战斗属性

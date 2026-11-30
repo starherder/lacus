@@ -50,9 +50,15 @@ namespace game
 		void onMouseMotion(const Vec2& pos, const Vec2& offset);
 		
 		void onKeyDown(KeyCode key);
+		void onKeyUp(KeyCode key);
 		
 	private:
 		void switchGameTurn();
+
+		// Ctrl 按下/松开时显示和隐藏对象属性窗口
+		void onObjPropKey(bool pressed);
+		void showObjProp();
+		void hideObjProp();
 
 		bool isFightTurnOver();
 		bool isMotionTurnOver();
@@ -88,5 +94,8 @@ namespace game
 		EntitySet _selectEntities;
 		Vec2i _leaderMoveDir = { 0, 0 };
 		bool _followLeaderCamera = false;
+
+		// Ctrl 是否处于按下状态，用于忽略系统重复发送的按下事件
+		bool _ctrlPressed = false;
 	};
 }

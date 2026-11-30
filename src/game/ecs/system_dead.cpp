@@ -1,4 +1,4 @@
-﻿#include "system_dead.h"
+#include "system_dead.h"
 
 #include "game/game_config.h"
 
@@ -55,6 +55,9 @@ namespace game
 	void DeadSystem::onRoleDead(const EvtRoleDead& e)
 	{
 		dropAllItems(e.actor);
+
+		// 死亡表现交给特效系统：缩小并渐隐
+		_context.dispatcher().trigger(EvtCreateEffect{ "fx_death_fade", e.actor });
 	}
 
 	void DeadSystem::dropAllItems(entt::entity actor)

@@ -214,4 +214,9 @@ namespace game
 
 	struct EvtDialogNext {
 	};
+
+	struct EvtCreateEffect{
+		std::string name;
+		entt::entity actor;
+	};
 }

@@ -30,8 +30,9 @@ namespace engine
 		virtual void pushClipRect(const Rect& rect) = 0;
 		virtual void popClipRect() = 0;
 		 
-		virtual void fillRect(const Color& color, const Rect& rect, float round = 0) = 0;
-		virtual void drawRect(const Color& color, const Rect& rect, float round = 0, float thickness = 1) = 0;
+		// radian 非 0 时绕矩形中心旋转绘制，此时忽略 round 圆角
+		virtual void fillRect(const Color& color, const Rect& rect, float round = 0, float radian = 0.0f) = 0;
+		virtual void drawRect(const Color& color, const Rect& rect, float round = 0, float thickness = 1, float radian = 0.0f) = 0;
 		 
 		virtual void drawCircle(const Color& color, const Vec2& center, float radius, int segments = 12, float thickness = 1.0f) = 0;
 		virtual void fillCircle(const Color& color, const Vec2& center, float radius, int segments = 12) = 0;

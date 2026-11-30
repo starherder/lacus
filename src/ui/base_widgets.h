@@ -1,4 +1,6 @@
-﻿#pragma once
+#pragma once
+
+#include <vector>
 
 #include "ui_utils.h"
 #include "widget.h"
@@ -371,6 +373,7 @@ private:
     Vec2 _beginPos;
 };
 
+///////////////////////////////////////////////////////////////////////
 
 class ListBox : public ExpandGroup
 {
@@ -400,6 +403,102 @@ private:
     float _itemHeight = 25;
 
     std::unique_ptr<RadioGroupImpl> _radioGroup = nullptr;
+};
+
+
+class TableBox : public Group
+{
+public:
+    signal<int> on_row_select;
+
+    struct Column
+    {
+        std::string title;
+        float width = 0.0f;
+        Align align = Align::Left;
+    };
+
+public:
+    TableBox() = delete;
+    TableBox(const std::string& name, Widget* parent = nullptr);
+    ~TableBox();
+
+    int addColumn(const std::string& title, float width = 0.0f, Align align = Align::Left);
+    void clearColumns();
+
+    size_t columnCount() const { return _columns.size(); }
+    const Column& column(int index) const;
+
+    int addRow(const std::vector<std::string>& cells);
+    void clearRows();
+    size_t rowCount() const { return _rows.size(); }
+
+    bool setCellText(int row, int column, const std::string& text);
+
+    int selectIndex() const { return _selectIndex; }
+    void setSelectIndex(int index);
+
+    void setRowHeight(float height);
+    void setHeaderHeight(float height);
+
+    void setFont(const std::string& name, int size);
+    Font* font() { return _font; }
+
+    void setHeaderBgColor(const Color& color) { _headerBgColor = color; }
+    void setHeaderTextColor(const Color& color) { _headerTextColor = color; }
+    void setTextColor(const Color& color) { _textColor = color; }
+    void setSelectColor(const Color& color) { _selectColor = color; }
+    void setLineColor(const Color& color) { _lineColor = color; }
+
+    void setScrollOffset(float offset);
+    float scrollOffset() const { return _scrollOffset; }
+
+    void draw() override;
+
+    void onMouseLeftClick(const Vec2& pos) override;
+    void onMouseWheel(const Vec2& pos, float dir) override;
+
+protected:
+    bool onLoad(XmlNode* node) override;
+    bool acceptChildElement(XmlNode* node) const override;
+    void parseHeader(XmlNode* node);
+
+    void onSizeChanged(const Vec2& oldPos, const Vec2& newPos) override;
+    void adjust();
+
+    float columnWidth(int index) const;
+    float columnOffset(int index) const;
+    float contentHeight() const;
+    float maxScrollOffset() const;
+
+    int rowAt(const Vec2& localPos) const;
+
+    void drawHeader();
+    void drawRows();
+    void drawGridLines();
+    void drawCellText(const std::string& text, const Rect& cell, Align align, const Color& color);
+
+protected:
+    std::vector<Column> _columns;
+    std::vector<std::vector<std::string>> _rows;
+
+    float _headerHeight = 32.0f;
+    float _rowHeight = 28.0f;
+    float _scrollOffset = 0.0f;
+
+    int _selectIndex = -1;
+
+    Color _headerBgColor = Color::Dark;
+    Color _headerTextColor = Color::White;
+    Color _textColor = Color::Black;
+    Color _selectColor = Color::LightBlue;
+    Color _lineColor = Color::Gray;
+
+    std::string _fontName;
+    int _fontSize = Label::DefaultFontSize;
+
+    Font* _font = nullptr;
+    unsigned int _fontMetricsVersion = 0;
 };
 
 }

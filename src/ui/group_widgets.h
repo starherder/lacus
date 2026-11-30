@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "widget.h"
 
@@ -53,6 +53,9 @@ protected:
     virtual void onChildAdded(Widget* child);
     virtual void onChildRemoved(Widget* child);
     virtual void onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding);
+
+    // 子元素是否要创建成控件，配置类节点（如 TableBox 的 <header>）返回 false
+    virtual bool acceptChildElement(XmlNode* node) const;
 
     void onChildSizeChanged(Widget* child) override;
     void onChildVisibleChanged(Widget* child) override;

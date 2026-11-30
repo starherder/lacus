@@ -1,0 +1,304 @@
+[
+    {
+        "name": "fx_cast_scale",
+        "desc": "施法：先放大再回弹",
+        "sub_0": {
+            "type": "scale",
+            "value": "1.25,1.25",
+            "during": 150,
+            "tween": "quarticOut"
+        },
+        "sub_1": {
+            "type": "scale",
+            "value": "1,1",
+            "during": 200,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_cast_move",
+        "desc": "施法：小幅前冲再回位",
+        "sub_0": {
+            "type": "motion",
+            "value": "8,0",
+            "during": 90,
+            "tween": "quarticOut"
+        },
+        "sub_1": {
+            "type": "motion",
+            "value": "-8,0",
+            "during": 110,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_move",
+        "desc": "位移：向右偏移 24，300ms",
+        "sub_0": {
+            "type": "motion",
+            "value": [24, 0],
+            "during": 300,
+            "tween": "linear"
+        }
+    },
+    {
+        "name": "fx_scale",
+        "desc": "缩放：放大到 1.4 倍，250ms",
+        "sub_0": {
+            "type": "scale",
+            "value": [1.4, 1.4],
+            "during": 250,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_rotate",
+        "desc": "旋转：转到 15 度再回正",
+        "sub_0": {
+            "type": "rotate",
+            "value": 15,
+            "during": 300,
+            "tween": "quarticOut"
+        },
+        "sub_1": {
+            "type": "rotate",
+            "value": 0,
+            "during": 200,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_color",
+        "desc": "染色：变成红色，300ms",
+        "sub_0": {
+            "type": "color",
+            "value": [255, 80, 80, 255],
+            "during": 300,
+            "tween": "linear"
+        }
+    },
+    {
+        "name": "fx_alpha",
+        "desc": "透明度：降到 80/255，400ms",
+        "sub_0": {
+            "type": "alpha",
+            "value": 80,
+            "during": 400,
+            "tween": "linear"
+        }
+    },
+    {
+        "name": "fx_audio",
+        "desc": "音效：播放挥砍声",
+        "sub_0": {
+            "type": "audio",
+            "value": "audio/sword_hit_1.ogg"
+        }
+    },
+    {
+        "name": "fx_particle",
+        "desc": "粒子：火焰，持续 1000ms",
+        "sub_0": {
+            "type": "particle",
+            "value": "fire",
+            "during": 1000
+        }
+    },
+    {
+        "name": "fx_hit",
+        "desc": "受击：后仰变红，再回弹恢复",
+        "sub_0": [
+            {
+                "type": "motion",
+                "value": [10, 0],
+                "during": 80,
+                "tween": "quarticOut"
+            },
+            {
+                "type": "color",
+                "value": [255, 90, 90, 255],
+                "during": 80,
+                "tween": "linear"
+            }
+        ],
+        "sub_1": [
+            {
+                "type": "motion",
+                "value": [-10, 0],
+                "during": 140,
+                "tween": "quarticOut"
+            },
+            {
+                "type": "color",
+                "value": [255, 255, 255, 255],
+                "during": 140,
+                "tween": "linear"
+            }
+        ]
+    },
+    {
+        "name": "fx_spawn",
+        "desc": "出现：先缩小透明，再放大淡入并冒粒子",
+        "sub_0": [
+            {
+                "type": "scale",
+                "value": [0.2, 0.2],
+                "during": 1
+            },
+            {
+                "type": "alpha",
+                "value": 0,
+                "during": 1
+            }
+        ],
+        "sub_1": [
+            {
+                "type": "scale",
+                "value": [1, 1],
+                "during": 300,
+                "tween": "quarticOut"
+            },
+            {
+                "type": "alpha",
+                "value": 255,
+                "during": 300,
+                "tween": "linear"
+            },
+            {
+                "type": "particle",
+                "value": "effect_spark_pop",
+                "during": 600
+            }
+        ]
+    },
+    {
+        "name": "fx_buff_up",
+        "desc": "强化：变金色放大并播放音效，再恢复",
+        "sub_0": [
+            {
+                "type": "scale",
+                "value": [1.25, 1.25],
+                "during": 200,
+                "tween": "quarticOut"
+            },
+            {
+                "type": "color",
+                "value": [255, 220, 80, 255],
+                "during": 200,
+                "tween": "linear"
+            },
+            {
+                "type": "audio",
+                "value": "audio/ui_1.wav"
+            }
+        ],
+        "sub_1": [
+            {
+                "type": "scale",
+                "value": [1, 1],
+                "during": 220,
+                "tween": "quarticOut"
+            },
+            {
+                "type": "color",
+                "value": [255, 255, 255, 255],
+                "during": 220,
+                "tween": "linear"
+            }
+        ]
+    },
+    {
+        "name": "fx_death_fade",
+        "desc": "消失：缩小并渐隐",
+        "sub_0": [
+            {
+                "type": "scale",
+                "value": [0.4, 0.4],
+                "during": 500,
+                "tween": "quarticIn"
+            },
+            {
+                "type": "alpha",
+                "value": 0,
+                "during": 500,
+                "tween": "linear"
+            }
+        ]
+    },
+    {
+        "name": "fx_burst_parallel",
+        "desc": "并发：放大、变橙红、冒火花同时进行，粒子结束后整体结束",
+        "order": "parallel",
+        "sub_0": {
+            "type": "scale",
+            "value": [1.35, 1.35],
+            "during": 260,
+            "tween": "quarticOut"
+        },
+        "sub_1": {
+            "type": "color",
+            "value": [255, 140, 60, 255],
+            "during": 260,
+            "tween": "linear"
+        },
+        "sub_2": {
+            "type": "particle",
+            "value": "effect_spark_pop",
+            "during": 400
+        }
+    },
+    {
+        "name": "fx_hit_parallel",
+        "desc": "并发：后仰、变红、音效、血雾粒子同时触发",
+        "order": "parallel",
+        "sub_0": {
+            "type": "motion",
+            "value": [-8, 0],
+            "during": 120,
+            "tween": "quarticOut"
+        },
+        "sub_1": {
+            "type": "color",
+            "value": [255, 90, 90, 255],
+            "during": 120,
+            "tween": "linear"
+        },
+        "sub_2": {
+            "type": "audio",
+            "value": "audio/sword_hit_1.ogg"
+        },
+        "sub_3": {
+            "type": "particle",
+            "value": "effect_red_aura_pulse",
+            "during": 400
+        }
+    },
+    {
+        "name": "fx_aura_parallel",
+        "desc": "并发：金色光晕组(颜色+粒子) 与 放大同时进行",
+        "order": "parallel",
+        "sub_0": {
+            "type": "group",
+            "during": 500,
+            "list": [
+                {
+                    "type": "color",
+                    "value": [255, 220, 120, 255],
+                    "during": 500,
+                    "tween": "linear"
+                },
+                {
+                    "type": "particle",
+                    "value": "effect_red_aura_pulse",
+                    "during": 500
+                }
+            ]
+        },
+        "sub_1": {
+            "type": "scale",
+            "value": [1.1, 1.1],
+            "during": 220,
+            "tween": "quarticOut"
+        }
+    }
+]

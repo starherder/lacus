@@ -3,6 +3,7 @@
 #include "game/logic/game_logic.h"
 #include "game/scene/game_scene.h"
 #include "game/ui/form_result.h"
+#include "game/ui/form_obj_prop.h"
 #include "ui/gui_manager.h"
 #include "magic_enum/magic_enum.h"
 #include <algorithm>
@@ -18,6 +19,7 @@ namespace game
 		context.eventDispatcher().onMouseMotion.connect(this, &GamePlayTileBattle::onMouseMotion, -1);
 
 		context.eventDispatcher().onKeyDown.connect(this, &GamePlayTileBattle::onKeyDown, -1);
+		context.eventDispatcher().onKeyUp.connect(this, &GamePlayTileBattle::onKeyUp, -1);
 	}
 	
 	void GamePlayTileBattle::onKeyDown(KeyCode key)
@@ -29,7 +31,56 @@ namespace game
 		case SDLK_A: return onMoveStep({-1, 0});
 		case SDLK_D: return onMoveStep({1, 0});
 		case SDLK_SPACE: return onSkipMove();
+		case SDLK_LCTRL:
+		case SDLK_RCTRL: return onObjPropKey(true);
 		default: return;
+		}
+	}
+
+	void GamePlayTileBattle::onKeyUp(KeyCode key)
+	{
+		switch (key)
+		{
+		case SDLK_LCTRL:
+		case SDLK_RCTRL: return onObjPropKey(false);
+		default: return;
+		}
+	}
+
+	void GamePlayTileBattle::onObjPropKey(bool pressed)
+	{
+		if (pressed)
+		{
+			// 系统会重复发送按下事件，只有第一次按下才显示
+			if (_ctrlPressed)
+			{
+				return;
+			}
+
+			_ctrlPressed = true;
+			showObjProp();
+			return;
+		}
+
+		_ctrlPressed = false;
+		hideObjProp();
+	}
+
+	void GamePlayTileBattle::showObjProp()
+	{
+		auto form = ui::GuiManager::inst().showForm<FormObjProp>("form_obj_prop", _context);
+		if (form)
+		{
+			form->showProps();
+		}
+	}
+
+	void GamePlayTileBattle::hideObjProp()
+	{
+		auto form = ui::GuiManager::inst().getForm<FormObjProp>("form_obj_prop");
+		if (form)
+		{
+			form->hideProps();
 		}
 	}
 
@@ -526,15 +577,6 @@ namespace game
 
 		auto rect = context().camera().projectRect(_selectRect);
 		context().painter().drawRect(Color::Red, rect, 0, 2);
-		
-#ifdef _DevelopMode
-    auto form = imgui::ImFormManager::inst().getForm<ImFormDebug>("ImFormDebug");
-    auto pBotPlay = dynamic_cast<GamePlayTileBattle*>(_gamePlay.get());
-    if (form && pBotPlay)
-    {
-        form->showTurnInfo((int)pBotPlay->getTurn());
-    }
-#endif
 	}
 
 	bool GamePlayTileBattle::hasMovingSelectedEntity()
@@ -754,6 +796,13 @@ namespace game
 
 	void GamePlayTileBattle::update(float deltaTime)
 	{
+		// 失焦等原因收不到 Ctrl 松开事件时，用键盘状态兜底关闭属性窗口
+		if (_ctrlPressed && !context().eventDispatcher().isCtrlKeyDown())
+		{
+			_ctrlPressed = false;
+			hideObjProp();
+		}
+
 		// TileBattle 中首领是玩家队伍核心，首领死亡立即判定失败。
 		if (isLeaderDead())
 		{

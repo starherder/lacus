@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "imform/imform.h"
 #include "imform/imform_manager.h"
@@ -38,8 +38,6 @@ namespace game
         void init(GameContext* context);
 
         void showGridInfo(const Vec2i& grid, const std::set<entt::entity>& objs);
-        
-        void showTurnInfo(int turnType);
 
 	protected:
 
@@ -59,9 +57,9 @@ namespace game
 
         void drawSkillWindow();
 
-        void drawSceneInfo();
+        void drawEffectWindow();
 
-        void drawTurnPrompt();
+        void drawSceneInfo();
         
         void onMouseLeftClick(const Vec2& pos);
 
@@ -78,6 +76,7 @@ namespace game
         bool _showCameraWindow = false;
         bool _showStoryWindow = false;
         bool _showDialogWindow = false;
+        bool _showEffectWindow = false;
 
         Vec2 _windowPos, _windowSize;
 
@@ -85,8 +84,6 @@ namespace game
         std::vector<std::string> _emotionNames;
 
         GridInfo _curGridInfo;
-        int _turnInfo = 1;
-        bool _showTurnPrompt = true;
     };
 
 }
