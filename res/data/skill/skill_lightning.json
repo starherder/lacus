@@ -6,10 +6,9 @@
 
   "distance": 300,
   "cd_ticks": 1000,
-  "sound": "audio/bot/slime.wav",
   "effects": {
-      "cast": "fx_cast_scale",
-      "hit": "fx_hit"
+      "cast": "fx_cast_scale_slime",
+      "hit": "fx_lightning_hit"
   },
 
   "affect": {

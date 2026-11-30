@@ -31,7 +31,7 @@ namespace game
 		bool load(const fs::path& cfgfile);
 		void reload();
 
-		bool createEffectOnEntity(entt::entity ent, const std::string& effect_name);
+		bool createEffectOnEntity(entt::entity ent, const std::string& effect_name, entt::entity target = entt::null);
 
 		// 所有已加载的特效配置，调试界面用来列特效
 		const std::map<std::string, nJson>& effects() const { return _effects; }

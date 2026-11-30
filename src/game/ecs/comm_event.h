@@ -218,5 +218,6 @@ namespace game
 	struct EvtCreateEffect{
 		std::string name;
 		entt::entity actor;
+		entt::entity target = entt::null;
 	};
 }

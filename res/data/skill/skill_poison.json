@@ -6,9 +6,9 @@
 
   "distance": 300,
   "cd_ticks": 1000,
-  "sound": "audio/bot/slime.wav",
   "effects": {
-      "cast": "fx_cast_scale",
+      "cast": "fx_cast_scale_slime",
+      "projectile": "fx_projectile_trail",
       "hit": "fx_hit"
   },
 
@@ -32,7 +32,6 @@
 
   "projectile": {
     "name": "",
-    "particle": "trail",
     "speed": 600,
     "tween": "cubicIn"
   }

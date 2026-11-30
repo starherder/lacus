@@ -25,8 +25,7 @@
     "met": 95
   },
   "skills": [
-    "skill_lightning",
-    "skill_poison"
+    "skill_lightning"
   ],
   "items": [
     "item_coin",

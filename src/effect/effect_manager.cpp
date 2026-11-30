@@ -105,7 +105,7 @@ namespace game
 		load(_cfgFile);
 	}
 
-	bool EffectManager::createEffectOnEntity(entt::entity ent, const std::string& effect_name)
+	bool EffectManager::createEffectOnEntity(entt::entity ent, const std::string& effect_name, entt::entity target)
 	{
 		if (!_context)
 		{
@@ -128,6 +128,7 @@ namespace game
 		// 根节点只负责组合，具体行为由 fromJson 创建的子特效完成
 		auto effect = std::make_unique<IEffect>(ent);
 		effect->setContext(_context);
+		effect->setTarget(target);
 		effect->fromJson(it->second);
 
 		auto& compEffect = registry.emplace_or_replace<CompEffect>(ent);

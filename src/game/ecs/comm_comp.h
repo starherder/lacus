@@ -298,12 +298,6 @@ namespace game
         float border_size = 1.0f;
     };
 
-    struct CompAudio 
-    {
-        std::string audio_name;
-    };
-
-
     struct CompSkyEffect
     {
         Color color;

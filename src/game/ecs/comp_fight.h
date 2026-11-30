@@ -71,8 +71,6 @@ namespace game
 		std::string texture;
 		float texangle = 0.0f;
 
-		std::string particle;
-		std::string hit_effect;
 		std::string tween;
 
 		int count = 1;
@@ -222,9 +220,10 @@ namespace game
 	// 技能表现特效名，空字符串表示沿用旧的表现逻辑
 	struct CompSkillEffects
 	{
-		std::string cast;   // 施法前摇/后摇
-		std::string hit;    // 命中目标
-		std::string death;  // 目标死亡（可选，目前由 DeadSystem 统一播放）
+		std::string cast;       // 施法前摇/后摇
+		std::string projectile; // 投射物飞行过程
+		std::string hit;        // 命中目标
+		std::string death;      // 目标死亡（可选，目前由 DeadSystem 统一播放）
 	};
 
 

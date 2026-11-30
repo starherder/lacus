@@ -6,9 +6,8 @@
 
   "distance": 80,
   "cd_ticks": 1000,
-  "sound": "audio/bot/axe.wav",
   "effects": {
-      "cast": "fx_cast_move",
+      "cast": "fx_cast_move_axe",
       "hit": "fx_hit"
   },
 

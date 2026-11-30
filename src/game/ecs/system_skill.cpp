@@ -1,5 +1,4 @@
 #include "system_skill.h"
-#include "effect/comp_effect.h"
 #include "comm_comp.h"
 
 #include <algorithm>
@@ -193,18 +192,7 @@ namespace game
 		const auto* pEffects = _context.registry().try_get<CompSkillEffects>(e.skill);
 		if (pEffects && !pEffects->cast.empty())
 		{
-			_context.dispatcher().trigger(EvtCreateEffect{ pEffects->cast, e.source });
-
-			// 位移类施法特效朝目标方向（普攻前冲）
-			if (_context.registry().valid(e.target))
-			{
-				auto* srcTrans = _context.registry().try_get<CompTransform>(e.source);
-				auto* dstTrans = _context.registry().try_get<CompTransform>(e.target);
-				if (srcTrans && dstTrans)
-				{
-					setEffectMotionDirection(e.source, dstTrans->position - srcTrans->position);
-				}
-			}
+			_context.dispatcher().trigger(EvtCreateEffect{ pEffects->cast, e.source, e.target });
 		}
 		skillTween.tween.onPoint([e, this](auto& t, float x, float y) {
 				if (_context.registry().valid(e.source) == false || t.isFinished()) {
@@ -232,14 +220,7 @@ namespace game
 
 	void SkillSystem::skillApplyToTarget(const EvtCastSkillToObject& e)
 	{
-		auto& compName = _context.registry().get<CompNameId>(e.skill);
 		auto& skillComm = _context.registry().get<CompSkillComm>(e.skill);
-
-		auto pcompAudio = _context.registry().try_get<CompAudio>(e.skill);
-		if(pcompAudio && pcompAudio->audio_name.size() > 0)
-		{
-			_context.audioPlayer().playSound(HashString(pcompAudio->audio_name.c_str()));
-		}
 
 		if (skillComm.type == SkillType::Combat)
 		{
@@ -507,32 +488,43 @@ namespace game
 
 	void SkillSystem::createLightningToTarget(entt::entity source, entt::entity target, entt::entity skill)
 	{
-		auto pCompLightningCfg = _context.registry().try_get<CompLightningCfg>(skill);
-		if(!pCompLightningCfg)
+		if(!_context.registry().all_of<CompLightningCfg>(skill))
 		{
 			return;
 		}
 
-		auto& srcTrans = _context.registry().get<CompTransform>(source);
-		auto& dstTrans = _context.registry().get<CompTransform>(target);
-
-		// create a lightning
 		auto lightning = _context.registry().create();
 		_context.registry().emplace<CompLightning>(lightning);
 
-		//LogInfo("create light: {}", lightning);
-
-		// set lightning
 		auto& compLightning = _context.registry().get<CompLightning>(lightning);
 		compLightning.atk_ticks = 0;
 		compLightning.cur_atk = 0;
 		compLightning.onUpdate = [this, source, target, skill, lightning](int64_t tick)
 			{
-				auto& lightningCfg = _context.registry().get<CompLightningCfg>(skill);
-				auto& compLightning = _context.registry().get<CompLightning>(lightning);
-				auto& compDisplay = _context.registry().get<CompLightningDisplay>(lightning);
+				if (!_context.registry().valid(lightning)
+					|| !_context.registry().valid(source)
+					|| !_context.registry().valid(target)
+					|| !_context.registry().valid(skill))
+				{
+					if (_context.registry().valid(lightning))
+					{
+						_context.scene().destroyObject(lightning);
+					}
+					return;
+				}
 
-				if (compLightning.atk_ticks == 0)
+				auto* lightningCfg = _context.registry().try_get<CompLightningCfg>(skill);
+				auto* compLightning = _context.registry().try_get<CompLightning>(lightning);
+				if (!lightningCfg || !compLightning)
+				{
+					_context.scene().destroyObject(lightning);
+					return;
+				}
+
+				const int interval = std::max(1, lightningCfg->interval);
+				const int attackTimes = std::max(1, lightningCfg->attack_times);
+
+				if (compLightning->atk_ticks == 0)
 				{
 					EvtSkillHitTarget e;
 					e.source = source;
@@ -540,33 +532,21 @@ namespace game
 					e.target = target;
 					_context.dispatcher().trigger(e);
 
-					compDisplay.color = lightningCfg.color;
-					compLightning.cur_atk++;
+					compLightning->cur_atk++;
 				}
-				else if (compLightning.atk_ticks >= lightningCfg.interval)
-				{
-					compLightning.atk_ticks = 0;
 
-					if (compLightning.cur_atk >= lightningCfg.attack_times)
+				compLightning->atk_ticks += (int)tick;
+				if (compLightning->atk_ticks >= interval)
+				{
+					if (compLightning->cur_atk >= attackTimes)
 					{
 						_context.scene().destroyObject(lightning);
+						return;
 					}
 
-					return;
+					compLightning->atk_ticks = 0;
 				}
-
-				compDisplay.color. a = (int)(255*(1.0f - (float)compLightning.atk_ticks/(float)lightningCfg.during));
-				compLightning.atk_ticks += (int)tick;
 			};
-
-		// add display
-		CompLightningDisplay disp;
-		disp.color = pCompLightningCfg->color;
-		disp.during = pCompLightningCfg->during;
-		disp.thickness = pCompLightningCfg->thickness;
-		_context.painter().makeLightningData(disp.data, srcTrans.position, dstTrans.position, pCompLightningCfg->displace);
-		
-		_context.registry().emplace_or_replace<CompLightningDisplay>(lightning, disp);
 	}
 
 	entt::entity SkillSystem::createTrapAtPos(entt::entity srcid, const Vec2& target, entt::entity skill, ShapeType shape_type)
@@ -691,6 +671,12 @@ namespace game
 			return;
 		}
 
+		const auto* pEffects = _context.registry().try_get<CompSkillEffects>(skill);
+		if (pEffects && !pEffects->projectile.empty())
+		{
+			_context.dispatcher().trigger(EvtCreateEffect{ pEffects->projectile, projectile, tarid });
+		}
+
 		auto& compTrans = _context.registry().get<CompTransform>(projectile);
 		compTrans.position = source;
 		compTrans.size = {10, 10};
@@ -713,13 +699,6 @@ namespace game
 		compShoot.tween.onPoint([this, srcid, skill, tarid, target, hitTargets](auto& t, float x, float y) {
 			if (t.isFinished()) {
 				return true;
-			}
-
-			// 命中表现由 effect 完成
-			const auto* pEffects = _context.registry().try_get<CompSkillEffects>(skill);
-			if (pEffects && !pEffects->hit.empty() && _context.registry().valid(tarid))
-			{
-				_context.dispatcher().trigger(EvtCreateEffect{ pEffects->hit, tarid });
 			}
 
 			EvtSkillHitPos e;
@@ -992,29 +971,7 @@ namespace game
 			return;
 		}
 
-		_context.dispatcher().trigger(EvtCreateEffect{ pEffects->hit, e.target });
-
-		// 位移类子特效朝「攻击者 -> 目标」的方向后仰
-		auto* srcTrans = _context.registry().try_get<CompTransform>(e.source);
-		auto* dstTrans = _context.registry().try_get<CompTransform>(e.target);
-		if (srcTrans && dstTrans)
-		{
-			setEffectMotionDirection(e.target, dstTrans->position - srcTrans->position);
-		}
-	}
-
-	void SkillSystem::setEffectMotionDirection(entt::entity actor, const Vec2& dir)
-	{
-		auto* compEffect = _context.registry().try_get<CompEffect>(actor);
-		if (!compEffect || !compEffect->effect)
-		{
-			return;
-		}
-
-		compEffect->effect->forEachSubEffect<EffectMotion>([&dir](EffectMotion* motion)
-		{
-			motion->setDirection(dir);
-		});
+		_context.dispatcher().trigger(EvtCreateEffect{ pEffects->hit, e.target, e.source });
 	}
 
 	void SkillSystem::onTrapPeriodExec(entt::entity srcid, entt::entity skill, entt::entity trap)

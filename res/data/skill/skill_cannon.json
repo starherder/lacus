@@ -6,10 +6,10 @@
 
   "distance": 420,
   "cd_ticks": 1800,
-  "sound": "audio/bot/arrow.wav",
   "effects": {
-      "cast": "fx_cast_scale",
-      "hit": "fx_hit"
+      "cast": "fx_cast_scale_arrow",
+      "projectile": "fx_projectile_golden_trail",
+      "hit": "fx_hit_bomb"
   },
 
   "affect": {
@@ -32,8 +32,6 @@
 
   "projectile": {
     "name": "",
-    "hit_effect":"bomb",
-    "particle": "golden_trail",
     "texture": "",
     "texangle": -90,
     "speed": 900,

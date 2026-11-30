@@ -1,5 +1,6 @@
 #include "comp_effect.h"
 
+#include "game/ecs/comp_fight.h"
 #include "game/scene/game_context.h"
 #include "game/scene/game_scene.h"
 
@@ -137,7 +138,7 @@ namespace
         return Color((int)values[0], (int)values[1], (int)values[2], alpha);
     }
 
-    std::unique_ptr<IEffect> createSubEffect(const std::string& type, entt::entity ent)
+    EffectUniquePtr createSubEffect(const std::string& type, entt::entity ent)
     {
         if (type == "motion")
         {
@@ -172,6 +173,11 @@ namespace
         if (type == "particle")
         {
             return std::make_unique<EffectParticle>(ent);
+        }
+
+        if (type == "lightning")
+        {
+            return std::make_unique<EffectLightning>(ent);
         }
 
         return nullptr;
@@ -259,12 +265,12 @@ namespace game
                 return;
             }
 
-            if (auto* trans = registry.try_get<CompTransform>(_entity))
+            if (auto* trans = registry.try_get<CompTransform>(_ownerEntity))
             {
                 _particle->setOwnerPos(trans->position + trans->visual_offset);
             }
 
-            auto& compParticle = registry.emplace_or_replace<CompBindParticle>(_entity);
+            auto& compParticle = registry.emplace_or_replace<CompBindParticle>(_ownerEntity);
             compParticle.particle = _particle;
             compParticle.auto_destroy = false;
 
@@ -288,7 +294,7 @@ namespace game
         {
             _particle->stop();
 
-            if (auto* compParticle = registry.try_get<CompBindParticle>(_entity))
+            if (auto* compParticle = registry.try_get<CompBindParticle>(_ownerEntity))
             {
                 if (compParticle->particle.get() == _particle.get())
                 {
@@ -298,6 +304,103 @@ namespace game
 
             _particle.reset();
         }
+    }
+
+    // ------------------------------------------------------------------
+    // EffectLightning
+    // ------------------------------------------------------------------
+
+    EffectLightning::~EffectLightning()
+    {
+        destroyDisplay();
+    }
+
+    void EffectLightning::fromJson(const nJson& json)
+    {
+        _color = Color::parseHexString(json.value("color", std::string("#CCCCFFFF")));
+        _displace = json.value("displace", 50.0f);
+        _thickness = json.value("thickness", 3.0f);
+        _during = std::max(1, json.value("during", 500));
+        _elapsed = 0.0f;
+        _started = false;
+        _finished = false;
+        _displayEntity = entt::null;
+    }
+
+    void EffectLightning::update(float seconds)
+    {
+        if (_finished || !context())
+        {
+            destroyDisplay();
+            _finished = true;
+            return;
+        }
+
+        auto& registry = context()->registry();
+
+        if (!_started)
+        {
+            _started = true;
+
+            if (_targetEntity == entt::null || !registry.valid(_targetEntity))
+            {
+                _finished = true;
+                return;
+            }
+
+            auto* ownerTrans = registry.try_get<CompTransform>(_ownerEntity);
+            auto* targetTrans = registry.try_get<CompTransform>(_targetEntity);
+            if (!ownerTrans || !targetTrans)
+            {
+                _finished = true;
+                return;
+            }
+
+            _displayEntity = registry.create();
+
+            CompLightningDisplay disp;
+            disp.color = _color;
+            disp.during = _during;
+            disp.thickness = _thickness;
+            context()->painter().makeLightningData(disp.data, targetTrans->position, ownerTrans->position, _displace);
+            registry.emplace<CompLightningDisplay>(_displayEntity, disp);
+        }
+
+        _elapsed += seconds * 1000.0f;
+
+        if (_displayEntity != entt::null && registry.valid(_displayEntity))
+        {
+            auto* display = registry.try_get<CompLightningDisplay>(_displayEntity);
+            if (display)
+            {
+                const float ratio = std::clamp(1.0f - _elapsed / (float)_during, 0.0f, 1.0f);
+                display->color = _color;
+                display->color.a = (int)((float)_color.a * ratio);
+            }
+        }
+
+        if (_elapsed >= (float)_during)
+        {
+            destroyDisplay();
+            _finished = true;
+        }
+    }
+
+    void EffectLightning::destroyDisplay()
+    {
+        if (!context() || _displayEntity == entt::null)
+        {
+            _displayEntity = entt::null;
+            return;
+        }
+
+        auto& registry = context()->registry();
+        if (registry.valid(_displayEntity))
+        {
+            registry.destroy(_displayEntity);
+        }
+
+        _displayEntity = entt::null;
     }
 
     // ------------------------------------------------------------------
@@ -321,7 +424,7 @@ namespace game
             return;
         }
 
-        auto* trans = context()->registry().try_get<CompTransform>(_entity);
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
         if (!trans)
         {
             _finished = true;
@@ -333,12 +436,20 @@ namespace game
             _started = true;
             _startPos = trans->position;
 
-            // 设置了方向时，把局部位移旋转到该方向
             Vec2 delta = _delta;
-            if (_hasDirection)
+            if (_targetEntity != entt::null && context()->registry().valid(_targetEntity))
             {
-                delta = { _direction.x * _delta.x - _direction.y * _delta.y,
-                          _direction.y * _delta.x + _direction.x * _delta.y };
+                if (auto* targetTrans = context()->registry().try_get<CompTransform>(_targetEntity))
+                {
+                    Vec2 direction = targetTrans->position - trans->position;
+                    const float len = std::sqrt(direction.x * direction.x + direction.y * direction.y);
+                    if (len >= 1e-6f)
+                    {
+                        direction = { direction.x / len, direction.y / len };
+                        delta = { direction.x * _delta.x - direction.y * _delta.y,
+                                  direction.y * _delta.x + direction.x * _delta.y };
+                    }
+                }
             }
 
             _tween = tweeny::from(0.0f, 0.0f).to(delta.x, delta.y).during(_during);
@@ -357,18 +468,6 @@ namespace game
         {
             _finished = true;
         }
-    }
-
-    void EffectMotion::setDirection(const Vec2& dir)
-    {
-        const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
-        if (len < 1e-6f)
-        {
-            return;
-        }
-
-        _direction = { dir.x / len, dir.y / len };
-        _hasDirection = true;
     }
 
     // ------------------------------------------------------------------
@@ -392,7 +491,7 @@ namespace game
             return;
         }
 
-        auto* trans = context()->registry().try_get<CompTransform>(_entity);
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
         if (!trans)
         {
             _finished = true;
@@ -447,7 +546,7 @@ namespace game
             return;
         }
 
-        auto* trans = context()->registry().try_get<CompTransform>(_entity);
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
         if (!trans)
         {
             _finished = true;
@@ -500,10 +599,10 @@ namespace game
 
         auto& registry = context()->registry();
 
-        auto* tint = registry.try_get<CompEffectTint>(_entity);
+        auto* tint = registry.try_get<CompEffectTint>(_ownerEntity);
         if (!tint)
         {
-            tint = &registry.emplace<CompEffectTint>(_entity);
+            tint = &registry.emplace<CompEffectTint>(_ownerEntity);
         }
 
         if (!_started)
@@ -559,10 +658,10 @@ namespace game
 
         auto& registry = context()->registry();
 
-        auto* tint = registry.try_get<CompEffectTint>(_entity);
+        auto* tint = registry.try_get<CompEffectTint>(_ownerEntity);
         if (!tint)
         {
-            tint = &registry.emplace<CompEffectTint>(_entity);
+            tint = &registry.emplace<CompEffectTint>(_ownerEntity);
         }
 
         if (!_started)
@@ -595,6 +694,18 @@ namespace game
     void IEffect::update(float seconds)
     {
         updateSubEffects(seconds);
+    }
+
+    void IEffect::setTarget(entt::entity target)
+    {
+        _targetEntity = target;
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->setTarget(target);
+            }
+        }
     }
 
     void IEffect::updateSubEffects(float seconds)
@@ -699,14 +810,50 @@ namespace game
             return;
         }
 
-        auto group = std::make_unique<IEffect>(_entity);
+        auto group = std::make_unique<IEffect>(_ownerEntity);
         group->setContext(_context);
+        group->setTarget(_targetEntity);
         group->_order = EffectOrder::Parallel;
         group->_groupDuring = duringMs;
 
         for (auto& item : list)
         {
             group->addSubEffect(item);
+        }
+
+        if (group->_subEffects.empty())
+        {
+            return;
+        }
+
+        _subEffects.push_back(std::move(group));
+    }
+
+    void IEffect::addGroup(const nJson& json)
+    {
+        if (!json.is_object() || !json.contains("list") || !json["list"].is_array())
+        {
+            return;
+        }
+
+        auto group = std::make_unique<IEffect>(_ownerEntity);
+        group->setContext(_context);
+        group->setTarget(_targetEntity);
+        group->_groupDuring = json.value("during", 0);
+
+        const std::string order = json.value("order", std::string("parallel"));
+        group->_order = (order == "sequence") ? EffectOrder::Sequence : EffectOrder::Parallel;
+
+        for (auto& item : json["list"])
+        {
+            if (item.is_array())
+            {
+                group->addParallelList(item, 0);
+            }
+            else if (item.is_object())
+            {
+                group->addSubEffect(item);
+            }
         }
 
         if (group->_subEffects.empty())
@@ -728,15 +875,11 @@ namespace game
 
         if (type == "group")
         {
-            if (json.contains("list"))
-            {
-                addParallelList(json["list"], json.value("during", 0));
-            }
-
+            addGroup(json);
             return;
         }
 
-        auto sub = createSubEffect(type, _entity);
+        auto sub = createSubEffect(type, _ownerEntity);
         if (!sub)
         {
             LogWarn("Effect: unknown sub effect type ({}).", type);
@@ -744,6 +887,7 @@ namespace game
         }
 
         sub->setContext(_context);
+        sub->setTarget(_targetEntity);
         sub->fromJson(json);
         _subEffects.push_back(std::move(sub));
     }

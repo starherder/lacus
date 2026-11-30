@@ -61,9 +61,6 @@ namespace game
         // 只计时、不改视觉的 tween，施法动作的视觉由 effect 完成
         tweeny::tween<float, float> makeSkillTimerTween(const EvtCastSkillToObject& e);
 
-        // 把实体上特效里的位移子特效统一设置为指定方向
-        void setEffectMotionDirection(entt::entity actor, const Vec2& dir);
-
         entt::entity createTrapAtPos(entt::entity srcid, const Vec2& target, entt::entity skill, ShapeType shape_type);
 
         void createWaveRange(int r, entt::entity srcid, const Vec2& targetPos, entt::entity skill);

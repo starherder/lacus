@@ -6,10 +6,9 @@
 
   "distance" : 350,
   "cd_ticks": 1000,
-  "sound" :  "audio/bot/arrow.wav",
   "effects": {
-      "cast": "fx_cast_scale",
-      "hit": "fx_hit"
+      "cast": "fx_cast_scale_arrow",
+      "hit": "fx_hit_bomb_small"
   },
 
   "affect" : {
@@ -34,8 +33,6 @@
     "name": "",
     "count": 3,
     "multi_target": true,
-    "hit_effect": "bomb_small",
-    "#particle": "trail",
     "texture": "skill:arrow",
     "texangle": -90,
     "texscale": "0.5,0.5",

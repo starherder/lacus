@@ -32,6 +32,81 @@
         }
     },
     {
+        "name": "fx_cast_scale_arrow",
+        "desc": "施法：放大回弹并播放箭矢音效",
+        "sub_0": {
+            "type": "group",
+            "list": [
+                {
+                    "type": "scale",
+                    "value": "1.25,1.25",
+                    "during": 150,
+                    "tween": "quarticOut"
+                },
+                {
+                    "type": "audio",
+                    "value": "audio/bot/arrow.wav"
+                }
+            ]
+        },
+        "sub_1": {
+            "type": "scale",
+            "value": "1,1",
+            "during": 200,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_cast_scale_slime",
+        "desc": "施法：放大回弹并播放黏液音效",
+        "sub_0": {
+            "type": "group",
+            "list": [
+                {
+                    "type": "scale",
+                    "value": "1.25,1.25",
+                    "during": 150,
+                    "tween": "quarticOut"
+                },
+                {
+                    "type": "audio",
+                    "value": "audio/bot/slime.wav"
+                }
+            ]
+        },
+        "sub_1": {
+            "type": "scale",
+            "value": "1,1",
+            "during": 200,
+            "tween": "quarticOut"
+        }
+    },
+    {
+        "name": "fx_cast_move_axe",
+        "desc": "施法：前冲回位并播放斧击音效",
+        "sub_0": {
+            "type": "group",
+            "list": [
+                {
+                    "type": "motion",
+                    "value": "8,0",
+                    "during": 90,
+                    "tween": "quarticOut"
+                },
+                {
+                    "type": "audio",
+                    "value": "audio/bot/axe.wav"
+                }
+            ]
+        },
+        "sub_1": {
+            "type": "motion",
+            "value": "-8,0",
+            "during": 110,
+            "tween": "quarticOut"
+        }
+    },
+    {
         "name": "fx_move",
         "desc": "位移：向右偏移 24，300ms",
         "sub_0": {
@@ -105,12 +180,28 @@
         }
     },
     {
+        "name": "fx_projectile_trail",
+        "desc": "投射物：普通飞行拖尾",
+        "sub_0": {
+            "type": "particle",
+            "value": "trail"
+        }
+    },
+    {
+        "name": "fx_projectile_golden_trail",
+        "desc": "投射物：金色飞行拖尾",
+        "sub_0": {
+            "type": "particle",
+            "value": "golden_trail"
+        }
+    },
+    {
         "name": "fx_hit",
         "desc": "受击：后仰变红，再回弹恢复",
         "sub_0": [
             {
                 "type": "motion",
-                "value": [10, 0],
+                "value": [-10, 0],
                 "during": 80,
                 "tween": "quarticOut"
             },
@@ -124,7 +215,7 @@
         "sub_1": [
             {
                 "type": "motion",
-                "value": [-10, 0],
+                "value": [10, 0],
                 "during": 140,
                 "tween": "quarticOut"
             },
@@ -135,6 +226,158 @@
                 "tween": "linear"
             }
         ]
+    },
+    {
+        "name": "fx_hit_bomb_small",
+        "desc": "受击：后仰变红并播放小型爆炸粒子",
+        "order": "parallel",
+        "sub_0": {
+            "type": "particle",
+            "value": "bomb_small",
+            "during": 220
+        },
+        "sub_1": {
+            "type": "group",
+            "order": "sequence",
+            "list": [
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [-10, 0],
+                            "during": 80,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 90, 90, 255],
+                            "during": 80,
+                            "tween": "linear"
+                        }
+                    ]
+                },
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [10, 0],
+                            "during": 140,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 255, 255, 255],
+                            "during": 140,
+                            "tween": "linear"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "fx_hit_bomb",
+        "desc": "受击：后仰变红并播放爆炸粒子",
+        "order": "parallel",
+        "sub_0": {
+            "type": "particle",
+            "value": "bomb",
+            "during": 260
+        },
+        "sub_1": {
+            "type": "group",
+            "order": "sequence",
+            "list": [
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [-10, 0],
+                            "during": 80,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 90, 90, 255],
+                            "during": 80,
+                            "tween": "linear"
+                        }
+                    ]
+                },
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [10, 0],
+                            "during": 140,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 255, 255, 255],
+                            "during": 140,
+                            "tween": "linear"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "name": "fx_lightning_hit",
+        "desc": "闪电命中：闪电线段、后仰和染色",
+        "order": "parallel",
+        "sub_0": {
+            "type": "lightning",
+            "color": "#CCCCFFFF",
+            "thickness": 2,
+            "displace": 60,
+            "during": 500
+        },
+        "sub_1": {
+            "type": "group",
+            "order": "sequence",
+            "list": [
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [-10, 0],
+                            "during": 80,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 90, 90, 255],
+                            "during": 80,
+                            "tween": "linear"
+                        }
+                    ]
+                },
+                {
+                    "type": "group",
+                    "list": [
+                        {
+                            "type": "motion",
+                            "value": [10, 0],
+                            "during": 140,
+                            "tween": "quarticOut"
+                        },
+                        {
+                            "type": "color",
+                            "value": [255, 255, 255, 255],
+                            "during": 140,
+                            "tween": "linear"
+                        }
+                    ]
+                }
+            ]
+        }
     },
     {
         "name": "fx_spawn",

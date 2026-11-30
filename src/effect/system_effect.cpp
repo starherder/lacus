@@ -19,7 +19,7 @@ namespace game
 
 	void EffectSystem::onCreateEffect(const EvtCreateEffect& e)
 	{
-		EffectManager::inst().createEffectOnEntity(e.actor, e.name);
+		EffectManager::inst().createEffectOnEntity(e.actor, e.name, e.target);
 	}
 
 	void EffectSystem::update(float delta)

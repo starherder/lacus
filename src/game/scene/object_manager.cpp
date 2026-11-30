@@ -727,19 +727,13 @@ namespace game
 		compCD.total_ticks = json.value("cd_ticks", 0);
 		_context->registry().emplace<CompSkillCD>(skill, compCD);
 
-		if(json.contains("sound"))
-		{
-			CompAudio compAudio;
-			compAudio.audio_name = json.value("sound", "");
-			_context->registry().emplace<CompAudio>(skill, compAudio);
-		}
-
 		if (json.contains("effects"))
 		{
 			auto& effectsJs = json["effects"];
 
 			CompSkillEffects compEffects;
 			compEffects.cast = effectsJs.value("cast", "");
+			compEffects.projectile = effectsJs.value("projectile", "");
 			compEffects.hit = effectsJs.value("hit", "");
 			compEffects.death = effectsJs.value("death", "");
 			_context->registry().emplace<CompSkillEffects>(skill, compEffects);
@@ -779,8 +773,6 @@ namespace game
 			compProjectile.name = projectJs.value("name", "");
 			compProjectile.speed = projectJs.value("speed", 10.0f);
 			compProjectile.tween = projectJs.value("tween", "linear");
-			compProjectile.particle = projectJs.value("particle", "");
-			compProjectile.hit_effect = projectJs.value("hit_effect", "");
 			compProjectile.texture = projectJs.value("texture", "");
 			compProjectile.texangle = projectJs.value("texangle", 0.0f);
 			compProjectile.count = std::max(1, projectJs.value("count", 1));
@@ -937,8 +929,6 @@ namespace game
 		}
 		_context->registry().emplace<CompProjectileDisplay>(bullet, compDisplay);
 
-		createParticleOnObject(bullet, cfg.particle);
-	
 		return bullet;
 	}
 
