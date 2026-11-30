@@ -146,19 +146,19 @@ namespace game
 		_bagItems.clear();
 	}
 
-	const SceneSet& GameData::getClearedScenes()
+	const SceneSet& GameData::getOccupiedScenes()
 	{
-		return _clearedScenes;
+		return _occupiedScenes;
 	}
 
-	bool GameData::isSceneCleared(const std::string& sceneId) const
+	bool GameData::isSceneOccupied(const std::string& sceneId) const
 	{
-		return _clearedScenes.contains(sceneId);
+		return _occupiedScenes.contains(sceneId);
 	}
 
-	void GameData::setSceneCleared(const std::string& sceneId)
+	void GameData::setSceneOccupied(const std::string& sceneId)
 	{
-		_clearedScenes.insert(sceneId);
+		_occupiedScenes.insert(sceneId);
 	}
 	
 	nJson GameData::toJson() const
@@ -166,7 +166,7 @@ namespace game
 		return {
 			{ "hand_cards", _handCards },
 			{ "unlocked_cards", _unlockedCards },
-			{ "cleared_scenes", _clearedScenes },
+			{ "occupied_scenes", _occupiedScenes },
 			{ "bag_items", _bagItems },
 		};
 	}
@@ -175,12 +175,12 @@ namespace game
 	{
 		auto handCards = json.value("hand_cards", CardMap{});
 		auto unlockedCards = json.value("unlocked_cards", CardSet{});
-		auto clearedScenes = json.value("cleared_scenes", SceneSet{});
+		auto occupiedScenes = json.value("occupied_scenes", json.value("cleared_scenes", SceneSet{}));
 		auto bagItems = json.value("bag_items", BagMap{});
 
 		_handCards = std::move(handCards);
 		_unlockedCards = std::move(unlockedCards);
-		_clearedScenes = std::move(clearedScenes);
+		_occupiedScenes = std::move(occupiedScenes);
 		_bagItems = std::move(bagItems);
 		_hasUnlockedCardData = json.contains("unlocked_cards");
 

@@ -274,7 +274,7 @@ namespace game
 
         if (result == GameResult::Success && !_currentScene.empty())
         {
-            _context.gameData().setSceneCleared(_currentScene);
+            _context.gameData().setSceneOccupied(_currentScene);
             SaveManager::inst().saveGameData(_context.resPath() / "save/game_data.json", _context.gameData());
         }
 

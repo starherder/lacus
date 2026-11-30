@@ -102,14 +102,14 @@ namespace game
 		// 清空背包。
 		void clearBagItems();
 
-		// 获取已通关场景。
-		const SceneSet& getClearedScenes();
+		// 获取已占领场景。
+		const SceneSet& getOccupiedScenes();
 
-		// 判断场景是否已通关。
-		bool isSceneCleared(const std::string& sceneId) const;
+		// 判断场景是否已占领。
+		bool isSceneOccupied(const std::string& sceneId) const;
 
-		// 标记场景已通关。
-		void setSceneCleared(const std::string& sceneId);
+		// 标记场景已占领。
+		void setSceneOccupied(const std::string& sceneId);
 
 		// 序列化游戏数据。
 		nJson toJson() const;
@@ -122,7 +122,7 @@ namespace game
 
 		CardSet _unlockedCards;
 
-		SceneSet _clearedScenes;
+		SceneSet _occupiedScenes;
 
 		BagMap _bagItems;
 
