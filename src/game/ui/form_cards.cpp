@@ -106,9 +106,9 @@ namespace game
         auto& gameData = _context.gameData();
         const auto& handCards = _context.gameData().getHandCards();
 
-        for (const auto& cfg : objectManager.getAllRoleCfgIds())
+        for (const auto& cfg : gameData.getUnlockedCards())
         {
-            if (gameData.isCardUnlocked(cfg) && !handCards.contains(cfg))
+            if (objectManager.findObjectCfg(cfg) && !handCards.contains(cfg))
             {
                 _cardGroup->addCard(objectManager.getObjectCfgProperties(cfg));
             }

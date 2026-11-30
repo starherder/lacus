@@ -2,6 +2,8 @@
 
 #include "game/scene/game_context.h"
 
+#include <set>
+
 namespace game
 {
 	enum GamePlayType : int8_t
@@ -25,6 +27,11 @@ namespace game
 		GameContext& context() { return _context; }
 
 		virtual entt::entity getSelectEntity() { return entt::null; }
+		virtual std::set<entt::entity> getSelectEntities()
+		{
+			auto entity = getSelectEntity();
+			return entity == entt::null ? std::set<entt::entity>{} : std::set<entt::entity>{ entity };
+		}
 
 	public:
 		virtual void update(float deltaTime) = 0;

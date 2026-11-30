@@ -5,6 +5,8 @@
 #include "ui/game_widgets.h"
 #include "game/ecs/comp_fight.h"
 
+#include <set>
+
 namespace game {
     using namespace ui;
 
@@ -30,11 +32,18 @@ namespace game {
 
         void refreshObjectTools();
         void refreshObjectTools(entt::entity obj);
+        void refreshObjectTools(const std::set<entt::entity>& objs);
 
         void hideObjectTools();
+        void showSingleObjectTools();
+        void showMultiObjectTools();
         void updateBribeTools(entt::entity obj);
+        void refreshSelectedObjectsGrid(const std::set<entt::entity>& objs);
+        void addSelectedObjectWidget(entt::entity obj, int index);
 
         void setLabelText(ui::Label* label, const std::string& text);
+        std::string getEntityDisplayName(entt::entity obj);
+        TexTile* getEntityIcon(entt::entity obj);
         std::string getItemDisplayName(const std::string& cfgid);
         std::string getBribePriceText(const CompBribe& bribe);
         std::string getObjectDisplayName(entt::entity obj);
@@ -46,7 +55,10 @@ namespace game {
         ui::Button* _btnBribe = nullptr;
 
         ui::Group* _hlayTools = nullptr;
+        ui::Group* _hlayObjDetail = nullptr;
         ui::Group* _vlayBribe = nullptr;
+        ui::GridGroup* _gridSelectedObjs = nullptr;
+        ui::Widget* _wgtToolsSpace = nullptr;
 
         ui::Label* _lblObjIcon = nullptr;
         ui::Label* _lblObjName = nullptr;
@@ -62,6 +74,7 @@ namespace game {
         ui::CardGroup* _cardGroup = nullptr;
 
         entt::entity _selectedObject = entt::null;
+        std::set<entt::entity> _selectedObjects;
         entt::entity _pendingBribeObject = entt::null;
     };
 }

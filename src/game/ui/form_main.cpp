@@ -49,7 +49,10 @@ FormMain::FormMain(const std::string& name, GameContext& context) : FormLogicBas
     }
 
     _hlayTools = getWidget<Group>("hlay_tools");
+    _hlayObjDetail = getWidget<Group>("hlay_obj_detail");
     _vlayBribe = getWidget<Group>("vlay_bribe");
+    _gridSelectedObjs = getWidget<GridGroup>("grid_selected_objs");
+    _wgtToolsSpace = getWidget<Widget>("wgt_tools_space");
     _lblObjIcon = getWidget<Label>("lbl_obj_icon");
     _lblObjName = getWidget<Label>("lbl_obj_name");
     _lblObjDesc = getWidget<Label>("lbl_obj_desc");
@@ -95,40 +98,53 @@ void FormMain::onUpdate(float delta)
 
 void FormMain::refreshObjectTools()
 {
-    auto selected = _context.gamePlay().getSelectEntity();
-    if (selected != entt::null && !_context.registry().valid(selected))
+    auto selectedObjects = _context.gamePlay().getSelectEntities();
+    for (auto it = selectedObjects.begin(); it != selectedObjects.end();)
     {
-        selected = entt::null;
+        if (*it == entt::null || !_context.registry().valid(*it))
+        {
+            it = selectedObjects.erase(it);
+            continue;
+        }
+        ++it;
     }
 
-    if (selected == _selectedObject)
+    if (selectedObjects == _selectedObjects)
     {
         return;
     }
 
-    _selectedObject = selected;
-    if (_selectedObject == entt::null ||  !_context.registry().valid(_selectedObject))
+    _selectedObjects = selectedObjects;
+    _selectedObject = _selectedObjects.empty() ? entt::null : *_selectedObjects.begin();
+    if (_selectedObjects.empty())
     {
         hideObjectTools();
         return;
     }
 
-    refreshObjectTools(_selectedObject);
+    refreshObjectTools(_selectedObjects);
 }
 
 void FormMain::refreshObjectTools(entt::entity obj)
 {
+    if (!_hlayTools || obj == entt::null || !_context.registry().valid(obj))
+    {
+        hideObjectTools();
+        return;
+    }
+
     _hlayTools->setVisible(true);
+    showSingleObjectTools();
 
     auto nameId = _context.registry().try_get<CompNameId>(obj);
     auto comm = _context.registry().try_get<CompComm>(obj);
     auto base = _context.registry().try_get<CompBaseProp>(obj);
-    auto display = _context.registry().try_get<CompDisplay>(obj);
 
     if (_lblObjIcon)
     {
-        _lblObjIcon->setText(display && display->texture ? "" : Trans("ui_obj_icon"));
-        _lblObjIcon->setTexTile(display ? display->texture : nullptr);
+        auto icon = getEntityIcon(obj);
+        _lblObjIcon->setText(icon ? "" : Trans("ui_obj_icon"));
+        _lblObjIcon->setTexTile(icon);
     }
 
     setLabelText(_lblObjName, nameId ? nameId->name : "");
@@ -143,6 +159,24 @@ void FormMain::refreshObjectTools(entt::entity obj)
     updateBribeTools(obj);
 }
 
+void FormMain::refreshObjectTools(const std::set<entt::entity>& objs)
+{
+    if (objs.size() == 1)
+    {
+        refreshObjectTools(*objs.begin());
+        return;
+    }
+
+    if (!_hlayTools)
+    {
+        return;
+    }
+
+    _hlayTools->setVisible(true);
+    showMultiObjectTools();
+    refreshSelectedObjectsGrid(objs);
+}
+
 void FormMain::hideObjectTools()
 {
     if (_hlayTools)
@@ -154,12 +188,61 @@ void FormMain::hideObjectTools()
     {
         _vlayBribe->setVisible(false);
     }
+
+    if (_gridSelectedObjs)
+    {
+        _gridSelectedObjs->clear();
+        _gridSelectedObjs->setVisible(false);
+    }
+}
+
+void FormMain::showSingleObjectTools()
+{
+    if (_hlayObjDetail)
+    {
+        _hlayObjDetail->setVisible(true);
+    }
+
+    if (_gridSelectedObjs)
+    {
+        _gridSelectedObjs->clear();
+        _gridSelectedObjs->setVisible(false);
+    }
+
+    if (_wgtToolsSpace)
+    {
+        _wgtToolsSpace->setVisible(true);
+    }
+}
+
+void FormMain::showMultiObjectTools()
+{
+    if (_hlayObjDetail)
+    {
+        _hlayObjDetail->setVisible(false);
+    }
+
+    if (_vlayBribe)
+    {
+        _vlayBribe->setVisible(false);
+    }
+
+    if (_gridSelectedObjs)
+    {
+        _gridSelectedObjs->setVisible(true);
+    }
+
+    if (_wgtToolsSpace)
+    {
+        _wgtToolsSpace->setVisible(false);
+    }
 }
 
 void FormMain::updateBribeTools(entt::entity obj)
 {
     auto bribe = _context.registry().try_get<CompBribe>(obj);
-    const bool showBribe = bribe != nullptr;
+    auto comm = _context.registry().try_get<CompComm>(obj);
+    const bool showBribe = bribe && comm && comm->type == ObjectType::Npc && comm->side != CampSide::Gangster;
     if (_vlayBribe)
     {
         _vlayBribe->setVisible(showBribe);
@@ -177,6 +260,82 @@ void FormMain::setLabelText(ui::Label* label, const std::string& text)
     {
         label->setText(text);
     }
+}
+
+void FormMain::refreshSelectedObjectsGrid(const std::set<entt::entity>& objs)
+{
+    if (!_gridSelectedObjs)
+    {
+        return;
+    }
+
+    _gridSelectedObjs->clear();
+
+    int index = 0;
+    for (auto obj : objs)
+    {
+        if (!_context.registry().valid(obj))
+        {
+            continue;
+        }
+        addSelectedObjectWidget(obj, index++);
+    }
+}
+
+void FormMain::addSelectedObjectWidget(entt::entity obj, int index)
+{
+    if (!_gridSelectedObjs)
+    {
+        return;
+    }
+
+    auto item = std::make_shared<ui::Group>("selected_obj_" + std::to_string(index), _gridSelectedObjs);
+    item->setAcceptEvent(false);
+    item->setBgColor(Color{ 246, 250, 242, 238 });
+    item->setBorderColor(Color{ 216, 196, 122, 255 });
+    item->setBorderSize(1.0f);
+    item->setBorderRound(5.0f);
+    item->setSize({ 128.0f, 42.0f });
+
+    auto icon = item->createChild<ui::Label>("icon");
+    icon->setText("");
+    icon->setPos({ 5.0f, 5.0f });
+    icon->setSize({ 32.0f, 32.0f });
+    icon->setBgColor(Color::White);
+    icon->setBorderColor(Color{ 216, 196, 122, 255 });
+    icon->setBorderSize(1.0f);
+    icon->setBorderRound(4.0f);
+    icon->setAcceptEvent(false);
+    if (auto tex = getEntityIcon(obj))
+    {
+        icon->setTexTile(tex);
+    }
+
+    auto name = item->createChild<ui::Label>("name");
+    name->setText(getEntityDisplayName(obj));
+    name->setFont("fonts/msyh.ttf", 15);
+    name->setTextColor(Color::Dark);
+    name->setTextAlign(ui::Align::Left);
+    name->setTextPadding({ 4.0f, 0.0f });
+    name->setPos({ 42.0f, 8.0f });
+    name->setSize({ 80.0f, 26.0f });
+    name->setBgColor(Color::Invalid);
+    name->setBorderColor(Color::Invalid);
+    name->setAcceptEvent(false);
+
+    _gridSelectedObjs->addWidget(item);
+}
+
+std::string FormMain::getEntityDisplayName(entt::entity obj)
+{
+    auto nameId = _context.registry().try_get<CompNameId>(obj);
+    return nameId ? nameId->name : Trans("ui_obj_target");
+}
+
+TexTile* FormMain::getEntityIcon(entt::entity obj)
+{
+    auto display = _context.registry().try_get<CompDisplay>(obj);
+    return display ? display->texture : nullptr;
 }
 
 std::string FormMain::getItemDisplayName(const std::string& cfgid)
@@ -201,8 +360,7 @@ std::string FormMain::getBribePriceText(const CompBribe& bribe)
 
 std::string FormMain::getObjectDisplayName(entt::entity obj)
 {
-    auto nameId = _context.registry().try_get<CompNameId>(obj);
-    return nameId ? nameId->name : Trans("ui_obj_target");
+    return getEntityDisplayName(obj);
 }
 
 void FormMain::onBribeRole(Button* btn)
@@ -213,7 +371,8 @@ void FormMain::onBribeRole(Button* btn)
     }
 
     auto bribe = _context.registry().try_get<CompBribe>(_selectedObject);
-    if (!bribe)
+    auto comm = _context.registry().try_get<CompComm>(_selectedObject);
+    if (!bribe || !comm || comm->type != ObjectType::Npc || comm->side == CampSide::Gangster)
     {
         return;
     }

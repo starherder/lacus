@@ -27,6 +27,7 @@ namespace game
 		void draw() override;
 		
 		entt::entity getSelectEntity() override;
+		std::set<entt::entity> getSelectEntities() override { return _selectEntities; }
 
 	public:
 		bool isMoveStage() override;

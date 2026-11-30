@@ -2,6 +2,7 @@
 
 #include "game/ecs/comp_fight.h"
 #include "game/scene/game_data.h"
+#include "game/scene/save_manager.h"
 
 namespace game
 {
@@ -30,6 +31,12 @@ namespace game
             return;
         }
 
+        if (comm->side == CampSide::Gangster)
+        {
+            _context.registry().remove<CompBribe>(e.actor);
+            return;
+        }
+
         if (!_context.gameData().removeBagItem(bribe->item, bribe->count))
         {
             return;
@@ -41,6 +48,14 @@ namespace game
         {
             _context.registry().remove<CompBehavior>(e.actor);
         }
+
+        auto nameId = _context.registry().try_get<CompNameId>(e.actor);
+        if (nameId && !nameId->cfg_id.empty() && !_context.gameData().isCardUnlocked(nameId->cfg_id))
+        {
+            _context.gameData().unlockCard(nameId->cfg_id);
+            SaveManager::inst().saveGameData(_context.resPath() / "save/game_data.json", _context.gameData());
+        }
+
         _context.registry().remove<CompBribe>(e.actor);
     }
 }
