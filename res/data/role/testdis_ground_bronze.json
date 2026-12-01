@@ -4,6 +4,7 @@
   "name": "testdis_ground_bronze",
   "desc": "testdis_ground_bronze",
   "display": {
+    "size": "128,128",
     "photo": "chess:leader",
     "texture": "chess:leader",
     "ground_texture": "demo_chess:ground_bronze"
