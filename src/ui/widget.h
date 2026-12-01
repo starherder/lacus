@@ -17,8 +17,10 @@ public:
     virtual ~Widget();
 
     const auto& name() { return _name; }
+    void setName(const std::string& name) { _name = name; }
 
     bool load(XmlNode* node);
+    Widget* clone(Widget* parent, const std::string& newName);
 
     virtual void update(float delta);
     virtual void draw();
@@ -133,6 +135,7 @@ protected:
     Properties _properties;
 
     WidgetStatus _normalStatus = WidgetUtils::normalStatus;
+    XmlNode* _sourceNode = nullptr;
 };
 
 using WidgetPtr = Widget::SharedPtr;

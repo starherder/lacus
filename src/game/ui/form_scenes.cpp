@@ -102,73 +102,78 @@ void FormScenes::addSceneCard(const MapConfig& config)
         return;
     }
 
-    auto card = std::make_shared<ui::Group>("scene_card_" + config.id, _sceneGroup);
-    copyWidgetStyle(card.get(), _sceneCardTemplate);
+    auto card = dynamic_cast<ui::Group*>(_sceneCardTemplate->clone(_sceneGroup, "scene_card_" + config.id));
+    if (!card)
+    {
+        return;
+    }
+
+    card->setVisible(true);
     card->setPos(config.ui_pos);
     card->setSize(_sceneCardSize);
     card->setAcceptEvent(false);
 
-    auto iconTemplate = _sceneCardTemplate->getChild<ui::Label>("img_icon");
-    auto icon = card->createChild<ui::Label>("img_icon");
-    copyLabelStyle(icon, iconTemplate);
-    icon->setText("");
-    icon->setAcceptEvent(false);
-    if (!config.icon.empty())
+    if (auto icon = card->getChild<ui::Label>("img_icon"))
     {
-        icon->setTexTile(config.icon);
+        icon->setText("");
+        icon->setAcceptEvent(false);
+        if (!config.icon.empty())
+        {
+            icon->setTexTile(config.icon);
+        }
     }
 
-    auto nameTemplate = _sceneCardTemplate->getChild<ui::Label>("txt_name");
-    auto name = card->createChild<ui::Label>("txt_name");
-    copyLabelStyle(name, nameTemplate);
-    name->setText(config.name);
-    name->setAcceptEvent(false);
+    if (auto name = card->getChild<ui::Label>("txt_name"))
+    {
+        name->setText(config.name);
+        name->setAcceptEvent(false);
+    }
 
-    auto levelTemplate = _sceneCardTemplate->getChild<ui::Label>("txt_level");
-    auto level = card->createChild<ui::Label>("txt_level");
-    copyLabelStyle(level, levelTemplate);
-    level->setText(Trans("LV") + std::to_string(config.level));
-    level->setAcceptEvent(false);
+    if (auto level = card->getChild<ui::Label>("txt_level"))
+    {
+        level->setText(Trans("LV") + std::to_string(config.level));
+        level->setAcceptEvent(false);
+    }
 
-    auto descTemplate = _sceneCardTemplate->getChild<ui::Label>("txt_desc");
-    auto desc = card->createChild<ui::Label>("txt_desc");
-    copyLabelStyle(desc, descTemplate);
-    desc->setText(config.desc);
-    desc->setAcceptEvent(false);
+    if (auto desc = card->getChild<ui::Label>("txt_desc"))
+    {
+        desc->setText(config.desc);
+        desc->setAcceptEvent(false);
+    }
 
     const bool occupied = _context.gameData().isSceneOccupied(config.id);
     const bool unlocked = isSceneUnlocked(config);
 
     if (occupied)
     {
-        auto statusTemplate = _sceneCardTemplate->getChild<ui::Label>("txt_status");
-        auto status = card->createChild<ui::Label>("txt_status");
-        copyLabelStyle(status, statusTemplate);
-        status->setText(Trans("ui_scene_occupied"));
-        status->setTextColor(Color{ 70, 180, 80, 255 });
-        status->setAcceptEvent(false);
+        card->removeChild("btn_enter");
+        if (auto status = card->getChild<ui::Label>("txt_status"))
+        {
+            status->setText(Trans("ui_scene_occupied"));
+            status->setTextColor(Color{ 70, 180, 80, 255 });
+            status->setAcceptEvent(false);
+        }
     }
     else if (!unlocked)
     {
-        auto statusTemplate = _sceneCardTemplate->getChild<ui::Label>("txt_status");
-        auto status = card->createChild<ui::Label>("txt_status");
-        copyLabelStyle(status, statusTemplate);
-        status->setText(Trans("ui_scene_locked"));
-        status->setTextColor(Color{ 210, 70, 60, 255 });
-        status->setAcceptEvent(false);
+        card->removeChild("btn_enter");
+        if (auto status = card->getChild<ui::Label>("txt_status"))
+        {
+            status->setText(Trans("ui_scene_locked"));
+            status->setTextColor(Color{ 210, 70, 60, 255 });
+            status->setAcceptEvent(false);
+        }
     }
     else
     {
-        auto buttonTemplate = _sceneCardTemplate->getChild<ui::Button>("btn_enter");
-        auto button = card->createChild<ui::Button>("btn_enter");
-        copyWidgetStyle(button, buttonTemplate);
-        copyLabelStyle(button, buttonTemplate);
-        button->setText(Trans("ui_scene_enter"));
-        button->setData("scene", config.id);
-        button->on_click.connect(this, &FormScenes::onSelectScene);
+        card->removeChild("txt_status");
+        if (auto button = card->getChild<ui::Button>("btn_enter"))
+        {
+            button->setText(Trans("ui_scene_enter"));
+            button->setData("scene", config.id);
+            button->on_click.connect(this, &FormScenes::onSelectScene);
+        }
     }
-
-    _sceneGroup->addWidget(card);
 }
 
 bool FormScenes::isSceneUnlocked(const MapConfig& config) const
@@ -187,39 +192,6 @@ bool FormScenes::isSceneUnlocked(const MapConfig& config) const
     }
 
     return true;
-}
-
-void FormScenes::copyWidgetStyle(ui::Widget* dst, ui::Widget* src)
-{
-    if (!dst || !src)
-    {
-        return;
-    }
-
-    dst->setPos(src->pos());
-    dst->setSize(src->size());
-    dst->setBgColor(src->bgColor());
-    dst->setBorderColor(src->borderColor());
-    dst->setBorderSize(src->borderSize());
-    dst->setBorderRound(src->borderRound());
-    if (src->texTile())
-    {
-        dst->setTexTile(src->texTile());
-    }
-}
-
-void FormScenes::copyLabelStyle(ui::Label* dst, ui::Label* src)
-{
-    if (!dst || !src)
-    {
-        return;
-    }
-
-    copyWidgetStyle(dst, src);
-    dst->setFont(src->fontName(), src->fontSize());
-    dst->setTextColor(src->textColor());
-    dst->setTextAlign(src->textAlign());
-    dst->setTextPadding(src->textPadding());
 }
 
 void FormScenes::onSelectScene(ui::Button* btn)

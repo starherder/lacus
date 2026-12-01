@@ -30,10 +30,6 @@ namespace game
 
         bool isSceneUnlocked(const MapConfig& config) const;
 
-        void copyWidgetStyle(ui::Widget* dst, ui::Widget* src);
-
-        void copyLabelStyle(ui::Label* dst, ui::Label* src);
-
     private:
         ui::Button* _btnClose = nullptr;
         ui::ExpandGroup* _sceneGroup = nullptr;

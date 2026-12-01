@@ -165,6 +165,7 @@ Rect Widget::getAbsRect() const
 bool Widget::load(XmlNode* node) 
 { 
     if (!node) return false;
+    _sourceNode = node;
 
     int id = ui::GuiManager::inst().generateId();
     auto def_name = std::format("widget_{}", id);
@@ -215,6 +216,28 @@ bool Widget::load(XmlNode* node)
     WidgetUtils::parseColorIfValid(_normalStatus.text_color, node->Attribute("text_color"));
 
     return onLoad(node); 
+}
+
+Widget* Widget::clone(Widget* parent, const std::string& newName)
+{
+    if (!_sourceNode || !parent || !parent->isGroup())
+    {
+        return nullptr;
+    }
+
+    auto widget = GuiManager::inst().createWidget(_sourceNode->Name(), parent);
+    if (!widget)
+    {
+        return nullptr;
+    }
+
+    if (!widget->load(_sourceNode))
+    {
+        return nullptr;
+    }
+
+    widget->setName(newName);
+    return widget;
 }
 
 
