@@ -3,17 +3,17 @@
 <!-- 全屏对象属性面板：背景半透明，信息表格居中且不透明 -->
 <form maximize="true" ground_color="#000000A0">
     <!-- 左右留白交给居中布局，上下只留 20，让表格尽量高 -->
-    <vlayout name="vlay_root" pad="0,20" space="16" accept_event="false">
-        <hlayout name="hlay_center" accept_event="false">
-            <widget accept_event="false"/>
+    <vlayout name="vlay_root" pad="0,20" space="16">
+        <hlayout name="hlay_center">
+            <widget/>
 
             <!-- 标题与表格同宽，整体居中 -->
-            <vlayout name="vlay_panel" size="640,0" space="16" accept_event="false">
-                <hlayout name="hlay_title" size="0,56" space="12" accept_event="false">
-                    <label name="lbl_title" size="140,0" text="对象信息" text_color="#FFEAA0FF" font_name="fonts/msyh.ttf" font_size="26" align="left" text_padding="0,12" accept_event="false"/>
-                    <label name="lbl_name" size="190,0" text="" text_color="#F5DE89FF" font_name="fonts/msyh.ttf" font_size="22" align="left" text_padding="0,14" accept_event="false"/>
-                    <label name="lbl_level" size="120,0" text="" text_color="#FFFFFFFF" font_name="fonts/msyh.ttf" font_size="20" align="left" text_padding="0,15" accept_event="false"/>
-                    <widget accept_event="false"/>
+            <vlayout name="vlay_panel" size="640,0" space="16">
+                <hlayout name="hlay_title" size="0,56" space="12">
+                    <label name="lbl_title" size="140,0" text="对象信息" text_color="#FFEAA0FF" font_name="fonts/msyh.ttf" font_size="26" align="left" text_padding="0,12"/>
+                    <label name="lbl_name" size="190,0" text="" text_color="#F5DE89FF" font_name="fonts/msyh.ttf" font_size="22" align="left" text_padding="0,14"/>
+                    <label name="lbl_level" size="120,0" text="" text_color="#FFFFFFFF" font_name="fonts/msyh.ttf" font_size="20" align="left" text_padding="0,15"/>
+                    <widget/>
                     <button name="btn_close" size="100,0" text="关闭" text_color="#FFFFFFFF" text_color_hover="#FFF0A6FF" ground_color="#3A3F53FF" ground_color_hover="#4E5878FF" border_color="#D8C47AFF" border_size="1" font_name="fonts/msyh.ttf" font_size="20" text_padding="0,15"/>
                 </hlayout>
 
@@ -27,7 +27,7 @@
                 </table>
             </vlayout>
 
-            <widget accept_event="false"/>
+            <widget/>
         </hlayout>
     </vlayout>
 </form>

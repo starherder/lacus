@@ -1,37 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<form name="form_entry" maximize="true" accept_event="false" >
-    <hlayout accept_event="false" ground_color="#005588FF" >
-        <vlayout name="vlay_main" size="500, 0" pad="30,30">
-          <hlayout accept_event="false" size="0,260" >
+<form name="form_entry" maximize="true" >
+    <hlayout ground_color="#00558888" >
+        <vlayout name="vlay_main" size="500, 0" pad="30,30" ground_color="#005588FF">
+          <hlayout size="0,260" >
             <widget />
             <image name="lbl_scene_icon" size="250,0" texture="textures/UI/tiger.svg"/>
             <widget />
           </hlayout>
+
           <label name="lbl_scene_name" size="0,50" text="" text_color="#FFE699FF" font_name="fonts/msyh.ttf" font_size="32" align="left" />
           <label name="lbl_scene_level" size="0,30" text="" text_color="#9EF0FFFF" font_name="fonts/Vonwaon.ttf" font_size="22" align="left" />
           <text name="txt_scene_desc" size="0,90" text="" text_color="#FFFFFFFF" font_name="fonts/msyh.ttf" font_size="22" border_size="1"/>
             
           <card_group name="card_group" size="0,150" clip_children="false" overlap="true">
             <card name="test_card" size="150,200" ground_color="#F6F6FFFF" border_color="#111111FF" border_size="2" border_round="6" can_dragout="false">
-              <group name="cards-test" pad="10" accept_event="false">
-                <image name="lbl_icon" pos="0,0" size="130,180" accept_event="false"/>
-                <group name="group_desc" pos="0,100" size="130,80" ground_color="#FFFFFFBB" accept_event="false">
-                  <label name="lbl_name" pos="10,0" size="80,26" text="zhangsan" text_color="#333333FF" font_name="fonts/msyh.ttf" font_size="30" align="left" accept_event="false"/>
-                  <label name="lbl_major" pos="80,0" size="40,20" text="@major_warrior" text_color="#FFF444FF" font_name="fonts/msyh.ttf" font_size="20" align="left" accept_event="false"/>
-                  <label name="lbl_level" pos="120,0" size="40,20" text="lv.43" text_color="#248034FF" font_name="fonts/msyh.ttf" font_size="20" align="left" accept_event="false"/>
-                  <text name="txt_desc" pos="10,40" size="126,40" text="zhangsan is a good man" text_color="#666666FF" font_name="fonts/msyh.ttf" font_size="16" accept_event="false"/>
+              <group name="cards-test" pad="10">
+                <image name="lbl_icon" pos="0,0" size="130,180"/>
+                <group name="group_desc" pos="0,100" size="130,80" ground_color="#FFFFFFBB">
+                  <label name="lbl_name" pos="10,0" size="80,26" text="zhangsan" text_color="#333333FF" font_name="fonts/msyh.ttf" font_size="30" align="left"/>
+                  <label name="lbl_major" pos="80,0" size="40,20" text="@major_warrior" text_color="#FFF444FF" font_name="fonts/msyh.ttf" font_size="20" align="left"/>
+                  <label name="lbl_level" pos="120,0" size="40,20" text="lv.43" text_color="#248034FF" font_name="fonts/msyh.ttf" font_size="20" align="left"/>
+                  <text name="txt_desc" pos="10,40" size="126,40" text="zhangsan is a good man" text_color="#666666FF" font_name="fonts/msyh.ttf" font_size="16"/>
                 </group>
               </group>
             </card>
           </card_group >
 
-          <hlayout name="hlay_footer" size="0, 50" ground_color="#005588FF" border_color="#000000DD" border_size="1" >
+          <hlayout name="hlay_footer" size="0,50" ground_color="#005588FF" border_color="#000000DD" border_size="1" >
               <button name="btn_enter" text="@ui_start" font_size="30" text_color="#FFFFFFFF" ground_color="#BB4444FF" ground_color_hover="#FF8888FF"/>
               <button name="btn_cards" text="@ui_cards" font_size="25" text_color="#FFFFFFFF" ground_color="#226622FF" ground_color_hover="#228822FF"/>
               <button name="btn_leave" text="@ui_leave" font_size="25" text_color="#FFFFFFFF" ground_color="#226622FF" ground_color_hover="#228822FF"/>
           </hlayout>
         </vlayout>
-        <group accept_event="false" ground_color="#88005555" />
+        <group ground_color="#88005555" />
     </hlayout>
 </form>

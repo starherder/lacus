@@ -1,43 +1,43 @@
-  <?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
-  <form maximize="true" accept_event="false" >
-    <vlayout accept_event="false">
+  <form maximize="true" >
+    <vlayout>
       <hlayout name="dump_space" size="0,50" />
       <hlayout name="hlay_title" size="0,50" >
-        <widget accept_event="false"/>
+        <widget/>
         <button name="btn_scenes" size="100,50" text="@ui_scenes" text_color="#555555FF" text_font="fonts/msyh.ttf" font_size="20" />
         <button name="btn_config" size="100,50" text="@ui_config" text_color="#555555FF" text_font="fonts/msyh.ttf" font_size="20" />
         <button name="btn_bag" size="100,50" text="@ui_bag" text_color="#555555FF" text_font="fonts/msyh.ttf" font_size="20" />
         <button name="btn_close" size="100,50" text="@ui_exit" text_color="#555555FF" text_font="fonts/msyh.ttf" font_size="20" />
       </hlayout>
   
-      <widget name="wgt_scene" accept_event="false" can_dropin="true" />
+      <widget name="wgt_scene" can_dropin="true" />
 
-        <hlayout name="hlay_tools" size="0,120" clip_children="false" accept_event="false" visible="false" pad="12,12" ground_color="#151823E6" border_color="#D8C47AFF" border_size="2">
-          <hlayout name="hlay_obj_detail" accept_event="false">
+        <hlayout name="hlay_tools" size="0,120" clip_children="false" visible="false" pad="12,12" ground_color="#151823E6" border_color="#D8C47AFF" border_size="2">
+          <hlayout name="hlay_obj_detail">
             <label name="lbl_obj_icon" size="80,0" text="@ui_obj_icon" text_color="#2C3350FF" font_name="fonts/msyh.ttf" font_size="18" ground_color="#F8F4E8FF" border_color="#D8C47AFF" border_size="2" />
-            <vlayout size="150,0" accept_event="false">
+            <vlayout size="150,0">
               <label name="lbl_obj_name" size="0,36" text="@ui_obj_name" align="left" text_color="#FFEAA0FF" font_name="fonts/msyh.ttf" font_size="24" />
               <label name="lbl_obj_desc" text="@ui_obj_desc" align="left" text_color="#E8ECF5FF" font_name="fonts/msyh.ttf" font_size="18" />
             </vlayout>
-            <vlayout size="80,0" accept_event="false">
+            <vlayout size="80,0">
               <label name="lbl_obj_level" size="0,36" text="@LV" align="left" text_color="#9EE6FFFF" font_name="fonts/msyh.ttf" font_size="18" />
               <label name="lbl_obj_rep" text="@REP" align="left" text_color="#F5DE89FF" font_name="fonts/msyh.ttf" font_size="18" />
             </vlayout>
-            <vlayout size="150,0" accept_event="false">
-              <hlayout size="0,36" accept_event="false">
+            <vlayout size="150,0">
+              <hlayout size="0,36">
                 <label name="lbl_obj_str" text="@STR" align="left" text_color="#FF8A7AFF" font_name="fonts/msyh.ttf" font_size="18" />
                 <label name="lbl_obj_cst" text="@CST" align="left" text_color="#A8E6A1FF" font_name="fonts/msyh.ttf" font_size="18" />
               </hlayout>
-              <hlayout accept_event="false">
+              <hlayout>
                 <label name="lbl_obj_dex" text="@DEX" align="left" text_color="#91C9FFFF" font_name="fonts/msyh.ttf" font_size="18" />
                 <label name="lbl_obj_met" text="@MET" align="left" text_color="#D7B6FFFF" font_name="fonts/msyh.ttf" font_size="18" />
               </hlayout>
             </vlayout>
           </hlayout>
           <gridgroup name="grid_selected_objs" visible="false" accept_event="false" rows="2" cols="8" child_size="128,42" spacing="8,8" pad="2,2" />
-          <widget name="wgt_tools_space" accept_event="false" />
-          <vlayout name="vlay_bribe" size="160,0" accept_event="false" visible="false">
+          <widget name="wgt_tools_space" />
+          <vlayout name="vlay_bribe" size="160,0" visible="false">
             <label name="lbl_bribe_price" size="0,36" text="@ui_bribe_price" text_color="#FFEAA0FF" font_name="fonts/msyh.ttf" font_size="18" />
             <button name="btn_bribe" size="0,42" text="@ui_bribe" text_color="#FFFFFFFF" text_color_hover="#FFF0A6FF" text_color_press="#FFFFFFFF" font_name="fonts/msyh.ttf" font_size="20" ground_color="#3A3F53FF" ground_color_hover="#4E5878FF" ground_color_press="#2C3350FF" border_color="#D8C47AFF" border_color_hover="#FFF0A6FF" border_color_press="#F5DE89FF" border_size="2" />
           </vlayout>

@@ -90,7 +90,7 @@ void ImFormDebug::draw()
 
         ImGui::SameLine();
 
-        static bool show_hud = true;
+        static bool show_hud = false;
         if (ImGui::Checkbox("show HUD", &show_hud))
         {
             auto form = imgui::ImFormManager::inst().getForm<samples::ImGuiFormHUD>("ImGuiFormHUD");

@@ -563,7 +563,7 @@ void RenderSystem::drawObjects(DisplayLayer layer)
             auto border_color = selection.border_color;
             border_color.a = (int8_t)(alpha * 255);
 
-            painter.fillRect(selection.ground_color, dstrect, corner);
+            //painter.fillRect(selection.ground_color, dstrect, corner);
             painter.drawRect(border_color, dstrect, corner, selection.border_size);
         }
     }
