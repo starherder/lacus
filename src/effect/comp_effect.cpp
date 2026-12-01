@@ -128,6 +128,19 @@ namespace
         return { values[0], values[1] };
     }
 
+    Vec2 vec2FieldOf(const nJson& json, const char* name, const Vec2& defaultValue = { 0.0f, 0.0f })
+    {
+        auto it = json.find(name);
+        if (it == json.end())
+        {
+            return defaultValue;
+        }
+
+        nJson field;
+        field["value"] = *it;
+        return toVec2(valueOf(field), defaultValue);
+    }
+
     Color toColor(const std::vector<float>& values)
     {
         if (values.size() < 3)
@@ -234,6 +247,11 @@ namespace game
     {
         resetState();
         _loop = json.value("loop", false);
+        _destroyOwnerOnFinish = json.value("destroy_owner_on_finish", false);
+    }
+
+    void IEffect::applyInitialState()
+    {
     }
 
     void IEffect::resetState()
@@ -241,6 +259,7 @@ namespace game
         _subEffects.clear();
         _started = false;
         _finished = false;
+        _destroyOwnerOnFinish = false;
     }
 
     // ------------------------------------------------------------------
@@ -297,6 +316,31 @@ namespace game
         if (_during > 0 && _elapsed >= (float)_during)
         {
             finish();
+        }
+    }
+
+    void EffectGroup::applyInitialState()
+    {
+        if (_subEffects.empty())
+        {
+            return;
+        }
+
+        if (_order == EffectOrder::Sequence)
+        {
+            if (_subEffects[_subIndex])
+            {
+                _subEffects[_subIndex]->applyInitialState();
+            }
+            return;
+        }
+
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->applyInitialState();
+            }
         }
     }
 
@@ -660,9 +704,24 @@ namespace game
     void EffectScale::fromJson(const nJson& json)
     {
         IEffect::fromJson(json);
-        _to = toVec2(valueOf(json), Vec2{ 1.0f, 1.0f });
+        _from = vec2FieldOf(json, "from", Vec2{ 1.0f, 1.0f });
+        _to = vec2FieldOf(json, "to", Vec2{ 1.0f, 1.0f });
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
+    }
+
+    void EffectScale::applyInitialState()
+    {
+        if (!context())
+        {
+            return;
+        }
+
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
+        if (trans)
+        {
+            trans->scale = _from;
+        }
     }
 
     void EffectScale::update(float seconds)
@@ -684,7 +743,8 @@ namespace game
         {
             _started = true;
 
-            _tween = tweeny::from(trans->scale.x, trans->scale.y)
+            trans->scale = _from;
+            _tween = tweeny::from(_from.x, _from.y)
                          .to(_to.x, _to.y)
                          .during(_during);
             if (!_ease.empty())

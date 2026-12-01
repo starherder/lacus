@@ -1,5 +1,5 @@
 <tilset name="gizmo">
-  <texture file="textures/demo/demo_command_icons.png" >
+  <texture file="textures/demo/demo_gizmos.png" >
     <tile name="command_flag" rect="0,0,32,32" />
     <tile name="adviser_fan" rect="32,0,32,32" />
     <tile name="item_coin" rect="64,0,32,32" />
@@ -10,5 +10,37 @@
     <tile name="item_wine" rect="224,0,32,32" />
     <tile name="item_helmet" rect="256,0,32,32" />
     <tile name="item_armor" rect="288,0,32,32" />
+
+    <tile name="green_digit_0" rect="7,40,19,32" />
+    <tile name="green_digit_1" rect="36,40,15,32" />
+    <tile name="green_digit_2" rect="61,40,19,32" />
+    <tile name="green_digit_3" rect="88,40,19,32" />
+    <tile name="green_digit_4" rect="114,40,20,32" />
+    <tile name="green_digit_5" rect="142,40,19,32" />
+    <tile name="green_digit_6" rect="169,40,19,32" />
+    <tile name="green_digit_7" rect="196,40,19,32" />
+    <tile name="green_digit_8" rect="223,40,19,32" />
+    <tile name="green_digit_9" rect="250,40,19,32" />
+    <tile name="green_plus" rect="278,40,17,32" />
+    <tile name="green_minus" rect="307,40,12,32" />
+    <tile name="green_hp" rect="330,40,37,32" />
+    <tile name="green_exp" rect="374,40,51,32" />
+    <tile name="green_buff" rect="437,40,58,32" />
+
+    <tile name="red_digit_0" rect="7,80,19,32" />
+    <tile name="red_digit_1" rect="36,80,15,32" />
+    <tile name="red_digit_2" rect="61,80,19,32" />
+    <tile name="red_digit_3" rect="88,80,19,32" />
+    <tile name="red_digit_4" rect="114,80,20,32" />
+    <tile name="red_digit_5" rect="142,80,19,32" />
+    <tile name="red_digit_6" rect="169,80,19,32" />
+    <tile name="red_digit_7" rect="196,80,19,32" />
+    <tile name="red_digit_8" rect="223,80,19,32" />
+    <tile name="red_digit_9" rect="250,80,19,32" />
+    <tile name="red_plus" rect="278,80,17,32" />
+    <tile name="red_minus" rect="307,80,12,32" />
+    <tile name="red_hp" rect="330,80,37,32" />
+    <tile name="red_exp" rect="374,80,51,32" />
+    <tile name="red_buff" rect="437,80,58,32" />
   </texture>
 </tilset>

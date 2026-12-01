@@ -34,6 +34,7 @@ namespace game
 		auto view = _context.registry().view<CompEffect>();
 
 		std::vector<entt::entity> finished;
+		std::vector<entt::entity> destroyOwners;
 		for (auto ent : view)
 		{
 			auto& compEffect = view.get<CompEffect>(ent);
@@ -52,12 +53,30 @@ namespace game
 				}
 			}
 
+			bool destroyOwner = false;
 			auto it = std::remove_if(compEffect.effects.begin(), compEffect.effects.end(),
-				[](const EffectInstance& instance)
+				[&destroyOwner](const EffectInstance& instance)
 				{
-					return !instance.effect || instance.effect->done();
+					if (!instance.effect)
+					{
+						return true;
+					}
+
+					if (!instance.effect->done())
+					{
+						return false;
+					}
+
+					destroyOwner = destroyOwner || instance.effect->destroyOwnerOnFinish();
+					return true;
 				});
 			compEffect.effects.erase(it, compEffect.effects.end());
+
+			if (destroyOwner)
+			{
+				destroyOwners.push_back(ent);
+				continue;
+			}
 
 			if (compEffect.effects.empty())
 			{
@@ -65,8 +84,21 @@ namespace game
 			}
 		}
 
+		for (auto ent : destroyOwners)
+		{
+			if (_context.registry().valid(ent))
+			{
+				_context.scene().destroyObject(ent);
+			}
+		}
+
 		for (auto ent : finished)
 		{
+			if (!_context.registry().valid(ent))
+			{
+				continue;
+			}
+
 			// 特效结束后移除颜色/透明度覆盖，恢复实体原本的渲染
 			_context.registry().remove<CompEffect>(ent);
 			_context.registry().remove<CompEffectTint>(ent);

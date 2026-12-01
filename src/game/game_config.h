@@ -19,8 +19,6 @@ namespace game
 			int font_size = 20;
 			Color color_inc = Color::Green;
 			Color color_dec = Color::Red;
-			std::string tween_mode = "cubicIn";
-			int float_ticks = 1000;
 		} float_text;
 
 		struct Display {

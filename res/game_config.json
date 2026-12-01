@@ -35,9 +35,7 @@
 		"font_name": "fonts/msyh.ttf",
 		"font_size": 20,
 		"color_inc": "#00FF00FF",
-		"color_dec": "#FF0000FF",
-		"tween_mode": "cubicIn",
-		"float_ticks": 1000
+		"color_dec": "#FF0000FF"
 	},
 
 	"scene": {

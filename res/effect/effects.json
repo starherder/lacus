@@ -8,7 +8,11 @@
             {
                 "name": "fx_cast_scale_1",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1,
+                    1
+                ],
+                "to": [
                     1.25,
                     1.25
                 ],
@@ -18,7 +22,11 @@
             {
                 "name": "fx_cast_scale_2",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1.25,
+                    1.25
+                ],
+                "to": [
                     1,
                     1
                 ],
@@ -69,7 +77,11 @@
                     {
                         "name": "fx_cast_scale_arrow_1_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1,
+                            1
+                        ],
+                        "to": [
                             1.25,
                             1.25
                         ],
@@ -86,7 +98,11 @@
             {
                 "name": "fx_cast_scale_arrow_2",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1.25,
+                    1.25
+                ],
+                "to": [
                     1,
                     1
                 ],
@@ -109,7 +125,11 @@
                     {
                         "name": "fx_cast_scale_slime_1_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1,
+                            1
+                        ],
+                        "to": [
                             1.25,
                             1.25
                         ],
@@ -126,7 +146,11 @@
             {
                 "name": "fx_cast_scale_slime_2",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1.25,
+                    1.25
+                ],
+                "to": [
                     1,
                     1
                 ],
@@ -202,7 +226,11 @@
             {
                 "name": "fx_scale_1",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1,
+                    1
+                ],
+                "to": [
                     1.4,
                     1.4
                 ],
@@ -673,7 +701,11 @@
                     {
                         "name": "fx_spawn_1_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1,
+                            1
+                        ],
+                        "to": [
                             0.2,
                             0.2
                         ],
@@ -695,7 +727,11 @@
                     {
                         "name": "fx_spawn_2_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            0.2,
+                            0.2
+                        ],
+                        "to": [
                             1,
                             1
                         ],
@@ -733,7 +769,11 @@
                     {
                         "name": "fx_buff_up_1_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1,
+                            1
+                        ],
+                        "to": [
                             1.25,
                             1.25
                         ],
@@ -767,7 +807,11 @@
                     {
                         "name": "fx_buff_up_2_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1.25,
+                            1.25
+                        ],
+                        "to": [
                             1,
                             1
                         ],
@@ -804,7 +848,11 @@
                     {
                         "name": "fx_death_fade_1_1",
                         "type": "scale",
-                        "value": [
+                        "from": [
+                            1,
+                            1
+                        ],
+                        "to": [
                             0.4,
                             0.4
                         ],
@@ -831,7 +879,11 @@
             {
                 "name": "fx_burst_parallel_1",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1,
+                    1
+                ],
+                "to": [
                     1.35,
                     1.35
                 ],
@@ -934,11 +986,55 @@
             {
                 "name": "fx_aura_parallel_2",
                 "type": "scale",
-                "value": [
+                "from": [
+                    1,
+                    1
+                ],
+                "to": [
                     1.1,
                     1.1
                 ],
                 "during": 220,
+                "tween": "quarticOut"
+            }
+        ]
+    },
+    {
+        "name": "fx_float_text",
+        "desc": "飘字：上飘、淡出，并从小变大",
+        "type": "group",
+        "order": "parallel",
+        "destroy_owner_on_finish": true,
+        "effects": [
+            {
+                "name": "fx_float_text_motion",
+                "type": "motion",
+                "value": [
+                    0,
+                    -100
+                ],
+                "during": 1000,
+                "tween": "cubicIn"
+            },
+            {
+                "name": "fx_float_text_alpha",
+                "type": "alpha",
+                "value": 0,
+                "during": 1000,
+                "tween": "cubicIn"
+            },
+            {
+                "name": "fx_float_text_scale",
+                "type": "scale",
+                "from": [
+                    0.5,
+                    0.5
+                ],
+                "to": [
+                    1,
+                    1
+                ],
+                "during": 260,
                 "tween": "quarticOut"
             }
         ]

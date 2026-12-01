@@ -314,6 +314,12 @@ namespace game
 	};
 
 	// 战斗飘字
+	struct CompFightTextGlyph
+	{
+		TexTile* texture = nullptr;
+		Vec2 size = { 0.0f, 0.0f };
+	};
+
 	struct CompFightText
 	{
 		std::string text;
@@ -321,8 +327,10 @@ namespace game
 		Color color;
 		Font* font = nullptr;
 
-		//float font_size;
-		tweeny::tween<float, float> tween;
+		std::vector<CompFightTextGlyph> glyphs;
+		Vec2 glyph_size = { 0.0f, 0.0f };
+		float glyph_gap = 0.0f;
+		float glyph_scale = 1.0f;
 	};
 
 

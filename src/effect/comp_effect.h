@@ -73,10 +73,12 @@ namespace game
         virtual void update(float seconds);
 
         virtual void fromJson(const nJson& json);
+        virtual void applyInitialState();
 
         virtual bool done() const { return _finished; }
 
         bool loop() const { return _loop; }
+        bool destroyOwnerOnFinish() const { return _destroyOwnerOnFinish; }
 
         template<typename T, typename Func>
         void forEachSubEffect(Func&& func);
@@ -93,6 +95,7 @@ namespace game
 
         GameContext* _context = nullptr;
         bool _loop = false;
+        bool _destroyOwnerOnFinish = false;
 
         bool _started = false;
         bool _finished = false;
@@ -136,6 +139,7 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
+        void applyInitialState() override;
 
     private:
         void addSubEffect(const nJson& json);
@@ -237,8 +241,10 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
+        void applyInitialState() override;
 
     private:
+        Vec2 _from = {1.0f, 1.0f};
         Vec2 _to = {1.0f, 1.0f};
 
         int _during = 0;

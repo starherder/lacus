@@ -143,6 +143,7 @@ namespace game
 		effect->setContext(_context);
 		effect->setTarget(target);
 		effect->fromJson(it->second);
+		effect->applyInitialState();
 
 		auto& compEffect = registry.get_or_emplace<CompEffect>(ent);
 		compEffect.effects.emplace_back(effect_name, std::move(effect));

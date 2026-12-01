@@ -81,8 +81,6 @@ namespace game
 			float_text.font_size = floattxtJs.value("font_size", 20);
 			float_text.color_inc.fromHexString(floattxtJs.value("color_inc", "#00FF00FF"));
 			float_text.color_dec.fromHexString(floattxtJs.value("color_dec", "#FF0000FF"));
-			float_text.tween_mode = floattxtJs.value("tween_mode", "cubicIn");
-			float_text.float_ticks = floattxtJs.value("float_ticks", 1000);
 		}
 
 		if (json.contains("pickup"))

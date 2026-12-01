@@ -136,7 +136,47 @@ void RenderSystem::drawFightText()
         auto& compFt = ent_view.get<CompFightText>(ent);
 
         auto pos = _context.camera().projectPoint(compTrans.position);
-        _context.painter().drawText(compFt.text, compFt.font, pos, compFt.color);
+        float alphaMul = 1.0f;
+        if (auto* tint = _context.registry().try_get<CompEffectTint>(ent))
+        {
+            alphaMul = std::clamp(tint->alpha_mul, 0.0f, 1.0f);
+        }
+
+        if (!compFt.glyphs.empty())
+        {
+            const Vec2 scale = compTrans.scale * compFt.glyph_scale;
+            const float gap = compFt.glyph_gap * scale.x;
+            const Vec2 totalSize = {
+                compFt.glyph_size.x * scale.x,
+                compFt.glyph_size.y * scale.y
+            };
+            Vec2 glyphPos = {
+                pos.x - totalSize.x / 2.0f,
+                pos.y - totalSize.y / 2.0f
+            };
+
+            Color glyphColor = Color::White;
+            glyphColor.a = (uint8_t)std::clamp((float)compFt.color.a * alphaMul, 0.0f, 255.0f);
+            for (const auto& glyph : compFt.glyphs)
+            {
+                if (!glyph.texture)
+                {
+                    continue;
+                }
+
+                Vec2 glyphSize = {
+                    glyph.size.x * scale.x,
+                    glyph.size.y * scale.y
+                };
+                _context.painter().drawTexTile(glyph.texture, { glyphPos, glyphSize }, 0.0f, 0.0f, glyphColor);
+                glyphPos.x += glyphSize.x + gap;
+            }
+            continue;
+        }
+
+        Color textColor = compFt.color;
+        textColor.a = (uint8_t)std::clamp((float)textColor.a * alphaMul, 0.0f, 255.0f);
+        _context.painter().drawText(compFt.text, compFt.font, pos, textColor);
     }
 }
 
