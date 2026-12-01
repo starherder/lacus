@@ -16,9 +16,6 @@ public:
 private:
     void onFloatTextStart(const EvtShowFloatText& e);
 
-    std::string getFloatText(const EvtShowFloatText& e);
-    Color getFloatColor(const EvtShowFloatText& e);
-    Font* getFloatFont(const EvtShowFloatText& e);
     std::vector<CompFightTextGlyph> getFloatGlyphs(const EvtShowFloatText& e, Vec2& size);
 };
 

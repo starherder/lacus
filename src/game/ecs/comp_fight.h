@@ -322,11 +322,6 @@ namespace game
 
 	struct CompFightText
 	{
-		std::string text;
-
-		Color color;
-		Font* font = nullptr;
-
 		std::vector<CompFightTextGlyph> glyphs;
 		Vec2 glyph_size = { 0.0f, 0.0f };
 		float glyph_gap = 0.0f;

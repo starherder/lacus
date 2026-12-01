@@ -1,8 +1,10 @@
 #include "system_float_text.h"
 #include "comp_fight.h"
+#include "effect/effect_manager.h"
 #include "game/game_config.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace game
 {
@@ -15,42 +17,6 @@ namespace game
 
     FloatTextSystem::~FloatTextSystem()
     {
-    }
-
-    std::string FloatTextSystem::getFloatText(const EvtShowFloatText& e)
-    {
-        if (e.type == FloatTextType::HP)
-        {
-            return std::format("Hp{}{}", e.val > 0 ? "+" : "", e.val);
-        }
-
-        if (e.type == FloatTextType::LV)
-        {
-            return std::format("Exp{}{}", e.val > 0 ? "+" : "", e.val);
-        }
-
-        if (e.type == FloatTextType::BUF)
-        {
-            return "Buff";
-        }
-
-        return "OOO";
-    }
-
-    Color FloatTextSystem::getFloatColor(const EvtShowFloatText& e)
-    {
-        auto& colorinc = _context.gameConfig().float_text.color_inc;
-        auto& colordec = _context.gameConfig().float_text.color_dec;
-
-        return (e.val >= 0) ? colorinc : colordec;
-    }
-
-    Font* FloatTextSystem::getFloatFont(const EvtShowFloatText& e)
-    {
-        auto& fontname = _context.gameConfig().float_text.font_name;
-        auto& fontsize = _context.gameConfig().float_text.font_size;
-
-        return _context.fontMgr().get(HashString(fontname.c_str()), fontsize);
     }
 
     std::vector<CompFightTextGlyph> FloatTextSystem::getFloatGlyphs(const EvtShowFloatText& e, Vec2& size)
@@ -71,6 +37,7 @@ namespace game
             label = "buff";
             break;
         default:
+            LogError("FloatTextSystem: unsupported float text type ({}).", (int)e.type);
             return glyphs;
         }
 
@@ -78,9 +45,11 @@ namespace game
         const float gap = 2.0f;
 
         auto addGlyph = [&](const std::string& name) {
-            auto* tile = _context.textureMgr().getCfgTexTile("gizmo:" + prefix + name);
+            const std::string tileName = "gizmo:" + prefix + name;
+            auto* tile = _context.textureMgr().getCfgTexTile(tileName);
             if (!tile)
             {
+                LogError("FloatTextSystem: glyph ({}) NOT found.", tileName);
                 glyphs.clear();
                 size = { 0.0f, 0.0f };
                 return false;
@@ -133,22 +102,42 @@ namespace game
 
     void FloatTextSystem::onFloatTextStart(const EvtShowFloatText& e)
     {
-        auto& targetTrans = _context.registry().get<CompTransform>(e.actor);
+        const auto& effect = _context.gameConfig().float_text.effect;
+        if (effect.empty())
+        {
+            LogError("FloatTextSystem: float_text.effect is empty.");
+            return;
+        }
+
+        auto* targetTrans = _context.registry().try_get<CompTransform>(e.actor);
+        if (!targetTrans)
+        {
+            LogError("FloatTextSystem: actor ({}) has no CompTransform.", (int)e.actor);
+            return;
+        }
+
+        Vec2 glyphSize;
+        auto glyphs = getFloatGlyphs(e, glyphSize);
+        if (glyphs.empty())
+        {
+            return;
+        }
 
         auto word = _context.registry().create();
-        _context.registry().emplace<CompTransform>(word, targetTrans);
+        _context.registry().emplace<CompTransform>(word, *targetTrans);
         _context.registry().emplace<CompFightText>(word, CompFightText{});
 
         auto& ft = _context.registry().get<CompFightText>(word);
 
-        ft.font = getFloatFont(e);
-        ft.color = getFloatColor(e);
-
-        ft.text = getFloatText(e);
         ft.glyph_gap = 2.0f;
         ft.glyph_scale = 1.0f;
-        ft.glyphs = getFloatGlyphs(e, ft.glyph_size);
+        ft.glyph_size = glyphSize;
+        ft.glyphs = std::move(glyphs);
 
-        _context.dispatcher().trigger(EvtCreateEffect{ "fx_float_text", word });
+        if (!EffectManager::inst().createEffectOnEntity(word, effect))
+        {
+            LogError("FloatTextSystem: create effect ({}) failed.", effect);
+            _context.registry().destroy(word);
+        }
     }
 }

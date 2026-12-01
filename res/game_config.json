@@ -32,10 +32,7 @@
 	},
 
 	"float_text": {
-		"font_name": "fonts/msyh.ttf",
-		"font_size": 20,
-		"color_inc": "#00FF00FF",
-		"color_dec": "#FF0000FF"
+		"effect": "fx_float_text"
 	},
 
 	"scene": {

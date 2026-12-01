@@ -15,10 +15,7 @@ namespace game
 		} motion;
 
 		struct FloatText {
-			std::string font_name = "fonts/msyh.ttf";
-			int font_size = 20;
-			Color color_inc = Color::Green;
-			Color color_dec = Color::Red;
+			std::string effect = "fx_float_text";
 		} float_text;
 
 		struct Display {

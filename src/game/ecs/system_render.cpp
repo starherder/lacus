@@ -142,7 +142,12 @@ void RenderSystem::drawFightText()
             alphaMul = std::clamp(tint->alpha_mul, 0.0f, 1.0f);
         }
 
-        if (!compFt.glyphs.empty())
+        if (compFt.glyphs.empty())
+        {
+            LogError("RenderSystem: fight text entity ({}) has no glyphs.", (int)ent);
+            continue;
+        }
+
         {
             const Vec2 scale = compTrans.scale * compFt.glyph_scale;
             const float gap = compFt.glyph_gap * scale.x;
@@ -156,7 +161,7 @@ void RenderSystem::drawFightText()
             };
 
             Color glyphColor = Color::White;
-            glyphColor.a = (uint8_t)std::clamp((float)compFt.color.a * alphaMul, 0.0f, 255.0f);
+            glyphColor.a = (uint8_t)std::clamp(255.0f * alphaMul, 0.0f, 255.0f);
             for (const auto& glyph : compFt.glyphs)
             {
                 if (!glyph.texture)
@@ -171,12 +176,7 @@ void RenderSystem::drawFightText()
                 _context.painter().drawTexTile(glyph.texture, { glyphPos, glyphSize }, 0.0f, 0.0f, glyphColor);
                 glyphPos.x += glyphSize.x + gap;
             }
-            continue;
         }
-
-        Color textColor = compFt.color;
-        textColor.a = (uint8_t)std::clamp((float)textColor.a * alphaMul, 0.0f, 255.0f);
-        _context.painter().drawText(compFt.text, compFt.font, pos, textColor);
     }
 }
 

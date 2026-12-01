@@ -77,10 +77,7 @@ namespace game
 
 		if (json.contains("float_text")) {
 			auto& floattxtJs = json["float_text"];
-			float_text.font_name = floattxtJs.value("font_name", "fonts/msyh.ttf");
-			float_text.font_size = floattxtJs.value("font_size", 20);
-			float_text.color_inc.fromHexString(floattxtJs.value("color_inc", "#00FF00FF"));
-			float_text.color_dec.fromHexString(floattxtJs.value("color_dec", "#FF0000FF"));
+			float_text.effect = floattxtJs.value("effect", "fx_float_text");
 		}
 
 		if (json.contains("pickup"))
