@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_mage_name",
   "desc": "text_role_mage_desc",
-  "icon": "demo_chess:song_mage",
   "profession": "wizard",
   "motion": {
     "speed": 140,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_mage",
     "texture": "demo_chess:song_mage",
     "ground_texture": "demo_chess:jade_white"
   },

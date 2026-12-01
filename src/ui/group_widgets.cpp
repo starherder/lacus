@@ -1,4 +1,4 @@
-#include "group_widgets.h"
+﻿#include "group_widgets.h"
 #include "base_widgets.h"
 
 #include "gui_manager.h"
@@ -16,26 +16,9 @@ namespace ui
     DeclareWidgetType(HLayout, "hlayout");
     DeclareWidgetType(VLayout, "vlayout");
 
-    struct GridGroupGrids_Creator : public WidgetCreator
-    {
-        const char* typeName() override { return "grids"; }
-        WidgetPtr create(const std::string& name, Widget* widget) override
-        {
-            return std::make_shared<GridGroup>(name, widget);
-        }
-    };
-
-    struct GridGroupGrids_Initializer
-    {
-        GridGroupGrids_Initializer()
-        {
-            ui::GuiManager::inst().addWidgetCreator<GridGroupGrids_Creator>();
-        }
-        ~GridGroupGrids_Initializer() = default;
-    } g_GridGroupGrids_Initializer;
-
 	Group::Group(const std::string& name, Widget* parent) : Widget(name, parent)
     {
+        setAcceptEvent(false);
     }
 
     Group::~Group()
@@ -44,9 +27,7 @@ namespace ui
 
     bool Group::onLoad(XmlNode* node)
     {
-        _clipChildren = node->BoolAttribute("clip_children", true);
-        _padding = WidgetUtils::parseVec2OrMetric(node->Attribute("pad"), _padding);
-        _padding = WidgetUtils::parseVec2OrMetric(node->Attribute("padding"), _padding);
+        loadGroupAttributes(node);
 
         auto child = node->FirstChildElement();
         while (child)
@@ -71,6 +52,25 @@ namespace ui
         }
 
         return true;
+    }
+
+    void Group::loadGroupAttributes(XmlNode* node)
+    {
+        if (!node)
+        {
+            return;
+        }
+
+        _clipChildren = node->BoolAttribute("clip_children", _clipChildren);
+
+        if (auto pad = node->Attribute("pad"))
+        {
+            _padding = WidgetUtils::parseVec4OrMetric(pad, _padding);
+        }
+        if (auto padding = node->Attribute("padding"))
+        {
+            _padding = WidgetUtils::parseVec4OrMetric(padding, _padding);
+        }
     }
 
     bool Group::acceptChildElement(XmlNode* node) const
@@ -117,7 +117,15 @@ namespace ui
         }
     } 
     
-    void Group::setPadding(const Vec2& padding)
+    Vec2 Group::getContentSize() const
+    {
+        return {
+            std::max(0.0f, size().x - _padding.x - _padding.z),
+            std::max(0.0f, size().y - _padding.y - _padding.w)
+        };
+    }
+
+    void Group::setPadding(const Vec4f& padding)
     {
         auto oldPadding = _padding;
         if (oldPadding == padding)
@@ -188,9 +196,9 @@ namespace ui
                 continue;
             }
             auto ptr = *it;
-            onChildRemoved(ptr.get());
-
             _children.erase(it);
+            onChildRemoved(ptr.get());
+            ptr->setParent(nullptr);
             return;
         }
     }
@@ -253,7 +261,7 @@ namespace ui
             if (ptr.get() == child) 
             {
                 _children.erase(it);
-
+                onChildRemoved(ptr.get());
                 ptr->setParent(nullptr);
                 return ptr;
             }
@@ -270,7 +278,7 @@ namespace ui
     {
     }
 
-    void Group::onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding)
+    void Group::onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding)
     {
     }
 
@@ -308,7 +316,8 @@ namespace ui
     {
         for (auto& child : children())
         {
-            child->setSize(size());
+            child->rawSetPos({ 0.0f, 0.0f });
+            child->setSize(getContentSize());
         }
     }
 
@@ -341,7 +350,6 @@ namespace ui
 
     ExpandGroup::ExpandGroup(const std::string& name, Widget* parent) : Group(name, parent)
     {
-        _padding = { 20.0f, 20.0f };
         _contentPos = {0, 0};
         _contentSize = size();
 
@@ -463,9 +471,11 @@ namespace ui
 
     void ExpandGroup::adjustScrollbar()
     {
+        const Vec2 contentOffset = getContentPos();
+
         if (_horizonSlider)
         {
-            Vec2 hspos{ -_contentPos.x, size().y - slider_bar_size - _contentPos.y };
+            Vec2 hspos{ -contentOffset.x, size().y - slider_bar_size - contentOffset.y };
             _horizonSlider->rawSetPos(hspos);
 
             float hxoffset = (_verticalSlider && _verticalSlider->visible()) ? slider_bar_size : 0;
@@ -475,7 +485,7 @@ namespace ui
 
         if (_verticalSlider)
         {
-            Vec2 vspos{ size().x - slider_bar_size - _contentPos.x,  -_contentPos.y };
+            Vec2 vspos{ size().x - slider_bar_size - contentOffset.x,  -contentOffset.y };
             _verticalSlider->rawSetPos(vspos);
 
             float vyoffset = (_horizonSlider && _horizonSlider->visible()) ? slider_bar_size : 0;
@@ -488,6 +498,7 @@ namespace ui
     {
         _contentSize = { 0, 0 };
 
+        bool hasContent = false;
         Vec2 contentRB = { 0, 0 };
         for (auto& ctrl : children())
         {
@@ -495,6 +506,8 @@ namespace ui
             {
                 continue;
             }
+
+            hasContent = true;
 
             if (ctrl->pos().x + ctrl->size().x > contentRB.x)
             {
@@ -507,18 +520,21 @@ namespace ui
             }
         }
 
-        contentRB += getContentEndPadding();
+        if (hasContent)
+        {
+            contentRB += getPaddingStart() + getContentEndPadding();
+        }
 
         _contentSize = contentRB;
 
         bool showHorizontal = false;
         bool showVertical = false;
-        Vec2 viewportSize = size();
+        Vec2 viewportSize = getContentSize();
         for (int i = 0; i < 2; ++i)
         {
             viewportSize = {
-                size().x - (showVertical ? slider_bar_size : 0.0f),
-                size().y - (showHorizontal ? slider_bar_size : 0.0f)
+                getContentSize().x - (showVertical ? slider_bar_size : 0.0f),
+                getContentSize().y - (showHorizontal ? slider_bar_size : 0.0f)
             };
 
             bool needHorizontal = _contentSize.x > viewportSize.x;
@@ -533,8 +549,8 @@ namespace ui
         }
 
         viewportSize = {
-            size().x - (showVertical ? slider_bar_size : 0.0f),
-            size().y - (showHorizontal ? slider_bar_size : 0.0f)
+            getContentSize().x - (showVertical ? slider_bar_size : 0.0f),
+            getContentSize().y - (showHorizontal ? slider_bar_size : 0.0f)
         };
 
         float maxHorizontal = std::max(0.0f, _contentSize.x - viewportSize.x);
@@ -551,8 +567,8 @@ namespace ui
         if (_horizonSlider)
         {
             float hxoffset = showVertical ? slider_bar_size : 0;
-            Vec2 hssize{ size().x - hxoffset, slider_bar_size};
-            Vec2 hspos{ 0, size().y - slider_bar_size};
+            Vec2 hssize{ getContentSize().x - hxoffset, slider_bar_size};
+            Vec2 hspos{ 0, getContentSize().y - slider_bar_size};
 
             _horizonSlider->rawSetPos(hspos);
             _horizonSlider->rawSetSize(hssize);
@@ -573,8 +589,8 @@ namespace ui
         if (_verticalSlider)
         {
             float vyoffset = showHorizontal ? slider_bar_size : 0;
-            Vec2 vssize{ slider_bar_size, size().y - vyoffset};
-            Vec2 vspos{ size().x - slider_bar_size, 0 };
+            Vec2 vssize{ slider_bar_size, getContentSize().y - vyoffset};
+            Vec2 vspos{ getContentSize().x - slider_bar_size, 0 };
 
             _verticalSlider->rawSetPos(vspos);
             _verticalSlider->rawSetSize(vssize);
@@ -617,7 +633,7 @@ namespace ui
     GridGroup::GridGroup(const std::string& name, Widget* parent)
         : ExpandGroup(name, parent)
     {
-        _contentEndPadding = _padding;
+        _contentEndPadding = getPaddingEnd();
     }
 
     void GridGroup::setSpacing(const Vec2& spacing)
@@ -672,7 +688,7 @@ namespace ui
         }
 
         const int columns = std::max(1, _columns);
-        const Vec2 contentPos = pos - getAbsPos() - _contentPos - _padding;
+        const Vec2 contentPos = pos - getAbsPos() - getContentPos();
         const Vec2 cellStep = cellSize + _spacing;
 
         int col = cellStep.x > 0.0f ? static_cast<int>(std::floor(contentPos.x / cellStep.x)) : 0;
@@ -725,7 +741,7 @@ namespace ui
         return ExpandGroup::isContentWidget(child);
     }
 
-    void GridGroup::onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding)
+    void GridGroup::onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding)
     {
         adjustLayout();
     }
@@ -764,7 +780,7 @@ namespace ui
 
         if (visibleWidgets.empty())
         {
-            _contentEndPadding = _padding;
+            _contentEndPadding = getPaddingEnd();
             ExpandGroup::adjustContent();
             return;
         }
@@ -778,8 +794,8 @@ namespace ui
             int col = index % columns;
 
             Vec2 pos = {
-                _padding.x + col * (cellSize.x + _spacing.x),
-                _padding.y + row * (cellSize.y + _spacing.y)
+                col * (cellSize.x + _spacing.x),
+                row * (cellSize.y + _spacing.y)
             };
             widget->rawSetPos(pos);
 
@@ -791,12 +807,12 @@ namespace ui
 
         int contentRows = std::max(_rows, (int)((visibleWidgets.size() + columns - 1) / columns));
         Vec2 desiredContentSize = {
-            _padding.x * 2.0f + columns * cellSize.x + (columns - 1) * _spacing.x,
-            _padding.y * 2.0f + contentRows * cellSize.y + (contentRows - 1) * _spacing.y
+            columns * cellSize.x + (columns - 1) * _spacing.x,
+            contentRows * cellSize.y + (contentRows - 1) * _spacing.y
         };
         _contentEndPadding = {
-            std::max(_padding.x, desiredContentSize.x - contentRB.x),
-            std::max(_padding.y, desiredContentSize.y - contentRB.y)
+            std::max(_padding.z, desiredContentSize.x - contentRB.x + _padding.z),
+            std::max(_padding.w, desiredContentSize.y - contentRB.y + _padding.w)
         };
 
         ExpandGroup::adjustContent();
@@ -872,8 +888,8 @@ namespace ui
 
     void HorizontalLayout::adjustLayout()
     {
-        float width_used = _padding.x * 2;
-        float scalable_height = size().y - _padding.y * 2;
+        float width_used = 0.0f;
+        float scalable_height = getContentSize().y;
 
         std::vector<Widget*> scalable_widgets;
 
@@ -909,9 +925,9 @@ namespace ui
         
         width_used -= _spacing;
         
-        float scalable_width = (size().x - width_used) / scalable_widgets.size();
+        float scalable_width = (getContentSize().x - width_used) / scalable_widgets.size();
 
-        width_used = _padding.x;
+        width_used = 0.0f;
 
         for(auto& ptr : children())
         {
@@ -920,7 +936,7 @@ namespace ui
                 continue;
             }
 
-            ptr->rawSetPos({width_used, _padding.y});
+            ptr->rawSetPos({width_used, 0.0f});
 
             if(ptr->scaleInGroup())
             {
@@ -947,7 +963,7 @@ namespace ui
         adjustLayout();
     }
 
-    void HorizontalLayout::onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding)
+    void HorizontalLayout::onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding)
     {
         adjustLayout();
     }
@@ -999,8 +1015,8 @@ namespace ui
 
     void VerticalLayout::adjustLayout()
     {
-        float height_used = _padding.y * 2;
-        float scalable_width = size().x - _padding.x * 2;
+        float height_used = 0.0f;
+        float scalable_width = getContentSize().x;
 
         std::vector<Widget*> scalable_widgets;
 
@@ -1032,9 +1048,9 @@ namespace ui
         
         height_used -= _spacing;
         
-        float scalable_height = (size().y - height_used) / scalable_widgets.size();
+        float scalable_height = (getContentSize().y - height_used) / scalable_widgets.size();
 
-        height_used = _padding.y;
+        height_used = 0.0f;
 
         for(auto& ptr : children())
         {
@@ -1043,7 +1059,7 @@ namespace ui
                 continue;
             }
 
-            ptr->rawSetPos({_padding.x, height_used});
+            ptr->rawSetPos({0.0f, height_used});
 
             if(ptr->scaleInGroup())
             {

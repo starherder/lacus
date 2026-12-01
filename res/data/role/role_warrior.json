@@ -3,12 +3,12 @@
   "template": "npc_0",
   "name": "text_role_warrior_name",
   "desc": "text_role_warrior_desc",
-  "icon": "demo_chess:song_warrior",
   "profession": "warrior",
   "behavior": {
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_warrior",
     "texture": "demo_chess:song_warrior",
     "ground_texture": "demo_chess:jade_white"
   },

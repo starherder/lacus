@@ -1,0 +1,12 @@
+{
+  "id": "testdis_terrain_soil",
+  "template": "npc_0",
+  "name": "testdis_terrain_soil",
+  "desc": "testdis_terrain_soil",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:terrain_soil"
+  },
+  "trigger": null
+}

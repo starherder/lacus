@@ -1,0 +1,12 @@
+{
+  "id": "testdis_ground_bronze",
+  "template": "npc_0",
+  "name": "testdis_ground_bronze",
+  "desc": "testdis_ground_bronze",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:ground_bronze"
+  },
+  "trigger": null
+}

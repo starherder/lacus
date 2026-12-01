@@ -3,9 +3,8 @@
   "name": "text_item_name_blade",
   "type": "item",
   "desc": "text_item_desc_blade",
-  "icon": "gizmo:item_blade",
-
   "display": {
+    "photo": "gizmo:item_blade",
     "size": "32,32",
     "texture": "gizmo:item_blade",
     "font_file": "fonts/msyh.ttf",

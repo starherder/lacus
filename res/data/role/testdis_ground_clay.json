@@ -1,0 +1,12 @@
+{
+  "id": "testdis_ground_clay",
+  "template": "npc_0",
+  "name": "testdis_ground_clay",
+  "desc": "testdis_ground_clay",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:ground_clay"
+  },
+  "trigger": null
+}

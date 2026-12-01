@@ -75,9 +75,9 @@ namespace game
 			{
 				itemName = name.value();
 			}
-			if (auto icon = props.get<std::string>("icon"))
+			if (auto photo = props.get<std::string>("photo"))
 			{
-				itemIcon = icon.value();
+				itemIcon = photo.value();
 			}
 		}
 

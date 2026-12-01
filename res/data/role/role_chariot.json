@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_chariot_name",
   "desc": "text_role_chariot_desc",
-  "icon": "demo_chess:song_chariot",
   "profession": "knight",
   "motion": {
     "speed": 185,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_chariot",
     "texture": "demo_chess:song_chariot",
     "ground_texture": "demo_chess:jade_white"
   },

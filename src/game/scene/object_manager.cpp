@@ -1135,8 +1135,14 @@ namespace game
 		props["desc"] = Trans(getString("desc"));
 		props["type"] = (int)getNpcType(getString("type"));
 		props["side"] = (int)getCampSide(getString("side"));
-		props["icon"] = getString("icon");
 		props["profession"] = getString("profession");
+
+		if (json.contains("display") && json["display"].is_object())
+		{
+			const auto& display = json["display"];
+			props["texture"] = display.value("texture", "");
+			props["photo"] = display.value("photo", "");
+		}
 
 		if (json.contains("base_prop") && json["base_prop"].is_object())
 		{

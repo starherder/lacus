@@ -1,0 +1,12 @@
+{
+  "id": "testdis_terrain_plain",
+  "template": "npc_0",
+  "name": "testdis_terrain_plain",
+  "desc": "testdis_terrain_plain",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:terrain_plain"
+  },
+  "trigger": null
+}

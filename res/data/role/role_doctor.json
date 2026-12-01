@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_doctor_name",
   "desc": "text_role_doctor_desc",
-  "icon": "demo_chess:song_doctor",
   "profession": "medic",
   "motion": {
     "speed": 145,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_doctor",
     "texture": "demo_chess:song_doctor",
     "ground_texture": "demo_chess:jade_white"
   },

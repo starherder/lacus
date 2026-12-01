@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_sailor_name",
   "desc": "text_role_sailor_desc",
-  "icon": "demo_chess:song_sailor",
   "profession": "marine",
   "motion": {
     "speed": 145,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_sailor",
     "texture": "demo_chess:song_sailor",
     "ground_texture": "demo_chess:jade_white"
   },

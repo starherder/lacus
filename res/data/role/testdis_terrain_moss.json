@@ -1,0 +1,12 @@
+{
+  "id": "testdis_terrain_moss",
+  "template": "npc_0",
+  "name": "testdis_terrain_moss",
+  "desc": "testdis_terrain_moss",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:terrain_moss"
+  },
+  "trigger": null
+}

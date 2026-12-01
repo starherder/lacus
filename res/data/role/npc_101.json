@@ -3,11 +3,11 @@
   "template": "npc_0",
   "name": "text_npc_name_101",
   "desc": "text_npc_desc_101",
-  "icon": "role:1-0",
   "motion": {
     "swim_speed": 250
   },
   "display": {
+    "photo": "role:1-0",
     "#groud_color": "#FFFF00FF",
     "texture": "chess:archer",
     "ground_texture": null

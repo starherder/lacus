@@ -11,6 +11,19 @@ namespace ui {
 
 ///////////////////////////////////////////////////////////////////////
 
+class Image : public Widget
+{
+public:
+    Image() = delete;
+    Image(const std::string& name, Widget* parent = nullptr);
+    ~Image() = default;
+
+protected:
+    bool onLoad(XmlNode* node) override;
+};
+
+///////////////////////////////////////////////////////////////////////
+
 class Label : public Widget
 {
 public:
@@ -295,6 +308,8 @@ public:
 protected:
     bool onLoad(XmlNode* node);
 
+    Vec2 getContentPos() const override { return { 0.0f, 0.0f }; }
+
     void onSizeChanged(const Vec2& oldSz, const Vec2& newSz);
 
 private:
@@ -354,6 +369,8 @@ private:
     void onSliderBlockDrag(const Vec2& pos, const Vec2& offset);
 
     void onMouseLeftDown(const Vec2& pos) override;
+
+    Vec2 getContentPos() const override { return { 0.0f, 0.0f }; }
 
     void adjustSliderSize();
 

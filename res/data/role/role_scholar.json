@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_scholar_name",
   "desc": "text_role_scholar_desc",
-  "icon": "demo_chess:song_scholar",
   "profession": "wizard",
   "motion": {
     "speed": 130,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_scholar",
     "texture": "demo_chess:song_scholar",
     "ground_texture": "demo_chess:jade_white"
   },

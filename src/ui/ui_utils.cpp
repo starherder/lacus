@@ -212,6 +212,60 @@ Vec2 WidgetUtils::parseVec2OrMetric(const char* str, const Vec2& defaultValue)
     return { metric, metric };
 }
 
+Vec4f WidgetUtils::parseVec4(const char* str, const Vec4f& defaultValue)
+{
+    if (!str)
+    {
+        return defaultValue;
+    }
+
+    auto arr = utility::StringUtil::split(str, ',');
+    if (arr.size() == 2)
+    {
+        std::string x{ arr[0] };
+        std::string y{ arr[1] };
+        return {
+            parseMetric(x.c_str(), defaultValue.x),
+            parseMetric(y.c_str(), defaultValue.y),
+            0.0f,
+            0.0f
+        };
+    }
+
+    if (arr.size() != 4)
+    {
+        return defaultValue;
+    }
+
+    std::string x{ arr[0] };
+    std::string y{ arr[1] };
+    std::string z{ arr[2] };
+    std::string w{ arr[3] };
+    return {
+        parseMetric(x.c_str(), defaultValue.x),
+        parseMetric(y.c_str(), defaultValue.y),
+        parseMetric(z.c_str(), defaultValue.z),
+        parseMetric(w.c_str(), defaultValue.w)
+    };
+}
+
+Vec4f WidgetUtils::parseVec4OrMetric(const char* str, const Vec4f& defaultValue)
+{
+    if (!str)
+    {
+        return defaultValue;
+    }
+
+    std::string token = str;
+    if (token.find(',') != std::string::npos)
+    {
+        return parseVec4(str, defaultValue);
+    }
+
+    float metric = parseMetric(str, defaultValue.x);
+    return { metric, metric, metric, metric };
+}
+
 std::string WidgetUtils::parseTextAttribute(const char* text)
 {
     if (!text)

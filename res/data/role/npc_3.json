@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_npc_name_3",
   "desc": "text_npc_desc_3",
-  "icon": "role:3-0",
   "motion": {
     "swim_speed": null
   },
@@ -11,6 +10,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "role:3-0",
     "#groud_color": "#FFAAAAFF",
     "#font_color": "#FF5555FF",
     "#texture": "textures/icon/sry1.png",

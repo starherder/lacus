@@ -143,7 +143,7 @@ void FormEntry::showSceneInfo()
 		return;
 	}
 
-	if (auto icon = getWidget<Label>("lbl_scene_icon"))
+	if (auto icon = getWidget<Image>("lbl_scene_icon"))
 	{
 		if (!mapConfig->icon.empty())
 		{

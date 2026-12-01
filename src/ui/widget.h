@@ -115,6 +115,8 @@ protected:
 
     virtual Vec2 getContentPos() const { return Vec2{0.0f, 0.0f}; }
 
+    void adjust();
+    
     std::string _name;
     Widget* _parent = nullptr;
 

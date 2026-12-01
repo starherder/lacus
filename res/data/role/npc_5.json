@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_npc_name_5",
   "desc": "text_npc_desc_5",
-  "icon": "role:5-0",
   "role_event": {
     "dead": "none",
     "born": "none",
@@ -24,6 +23,7 @@
     "swim_speed": 0
   },
   "display": {
+    "photo": "role:5-0",
     "#groud_color": "#AAAAFFFF",
     "#font_color": "#FF5555FF",
     "texture": "chess:strik"

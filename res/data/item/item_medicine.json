@@ -3,9 +3,8 @@
   "name": "text_item_name_medicine",
   "type": "item",
   "desc": "text_item_desc_medicine",
-  "icon": "gizmo:item_medicine",
-
   "display": {
+    "photo": "gizmo:item_medicine",
     "size": "32,32",
     "texture": "gizmo:item_medicine",
     "#groud_color": "#AAFFAAFF",

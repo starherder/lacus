@@ -21,8 +21,8 @@ public:
     bool clipChildren() const { return _clipChildren; }
     void setClipChildren(bool clip) { _clipChildren = clip; }
 
-    const Vec2& padding() const { return _padding; }
-    void setPadding(const Vec2& padding);
+    const Vec4f& padding() const { return _padding; }
+    void setPadding(const Vec4f& padding);
 
     Rect getClipRect() const;
 
@@ -48,11 +48,16 @@ public:
 protected:
     bool onLoad(XmlNode* node) override;
 
-    Vec2 getContentPos() const override { return Vec2{ 0.0f, 0.0f }; }
+    Vec2 getContentPos() const override { return getPaddingStart(); }
+
+    void loadGroupAttributes(XmlNode* node);
+    Vec2 getPaddingStart() const { return { _padding.x, _padding.y }; }
+    Vec2 getPaddingEnd() const { return { _padding.z, _padding.w }; }
+    Vec2 getContentSize() const;
 
     virtual void onChildAdded(Widget* child);
     virtual void onChildRemoved(Widget* child);
-    virtual void onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding);
+    virtual void onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding);
 
     // 子元素是否要创建成控件，配置类节点（如 TableBox 的 <header>）返回 false
     virtual bool acceptChildElement(XmlNode* node) const;
@@ -65,7 +70,7 @@ protected:
     void onVisibleChanged(bool oldVisual, bool newVisual) override;
 
 protected:
-    Vec2 _padding = { 0.0f, 0.0f };
+    Vec4f _padding = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 private:
     std::list<WidgetPtr> _children;
@@ -112,10 +117,10 @@ public:
 protected:
     bool onLoad(XmlNode* node) override;
 
-    Vec2 getContentPos() const override { return _contentPos; }
+    Vec2 getContentPos() const override { return Group::getContentPos() + _contentPos; }
 
     virtual bool isContentWidget(Widget* child) const;
-    virtual Vec2 getContentEndPadding() const { return _padding; }
+    virtual Vec2 getContentEndPadding() const { return getPaddingEnd(); }
 
     void onHorizontalSlide(class SliderBar* slider);
     void onVerticalSlide(class SliderBar* slider);
@@ -178,7 +183,7 @@ protected:
 
     void adjustLayout();
 
-    void onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding) override;
+    void onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding) override;
 
     void onChildAdded(Widget* child) override;
     void onChildRemoved(Widget* child) override;
@@ -217,7 +222,7 @@ protected:
 
     void onChildAdded(Widget* child) override;
     void onChildRemoved(Widget* child) override;
-    void onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding) override;
+    void onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding) override;
 
     void onChildPosChanged(Widget* child) override;
     void onChildSizeChanged(Widget* child) override;

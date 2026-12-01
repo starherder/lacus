@@ -62,7 +62,7 @@ namespace ui
         Label* _title = nullptr;
         Label* _level = nullptr;
         Label* _major = nullptr;
-        Label* _icon = nullptr;
+        Image* _icon = nullptr;
         TextBox* _desc = nullptr;
 
         WidgetState _state = WidgetState::Normal;
@@ -97,7 +97,7 @@ namespace ui
 
         void onChildAdded(Widget* child) override;
         void onChildRemoved(Widget* child) override;
-        void onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding) override;
+        void onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding) override;
 
         void onSizeChanged(const Vec2& oldPos, const Vec2& newPos) override;
 

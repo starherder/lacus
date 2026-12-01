@@ -3,8 +3,8 @@
   "template": "npc_0",
   "name": "text_npc_name_2",
   "desc": "text_npc_desc_2",
-  "icon": "role:2-0",
   "display": {
+    "photo": "role:2-0",
     "#groud_color": "#FFAAFFFF",
     "texture": "chess:wizzard"
   },

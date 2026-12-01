@@ -1,0 +1,10 @@
+<tilset name="demo_card">
+  <texture file="textures/demo/song-cards-1.png" >
+    <tile name="icon_linchong" rect="117,200,446,704" />
+    <tile name="icon_qinming" rect="683,195,432,665" />
+    <tile name="icon_huyanzhuo" rect="1226,233,348,653" />
+    <tile name="icon_huarong" rect="99,1230,477,758" />
+    <tile name="icon_chaijin" rect="734,1305,341,650" />
+    <tile name="icon_liying" rect="1209,1290,404,616" />
+  </texture>
+</tilset>

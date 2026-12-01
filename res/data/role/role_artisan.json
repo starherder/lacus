@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_artisan_name",
   "desc": "text_role_artisan_desc",
-  "icon": "demo_chess:song_artisan",
   "profession": "artisan",
   "motion": {
     "speed": 135,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_artisan",
     "texture": "demo_chess:song_artisan",
     "ground_texture": "demo_chess:jade_white"
   },

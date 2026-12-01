@@ -3,9 +3,8 @@
   "name": "text_item_name_poision",
   "type": "item",
   "desc": "text_item_desc_poision",
-  "icon": "gizmo:item_poision",
-
   "display": {
+    "photo": "gizmo:item_poision",
     "size": "32,32",
     "texture": "gizmo:item_poision",
     "#groud_color": "#FFAAFFFF",

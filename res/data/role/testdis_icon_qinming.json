@@ -1,0 +1,9 @@
+{
+  "id": "testdis_icon_qinming",
+  "template": "testdis_ground_bronze",
+  "name": "text_testdis_icon_qinming_name",
+  "desc": "text_testdis_icon_qinming_desc",
+  "display": {
+    "photo": "demo_card:icon_qinming"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "testdis_grass",
+  "template": "npc_0",
+  "name": "testdis_grass",
+  "desc": "testdis_grass",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:grass"
+  },
+  "trigger": null
+}

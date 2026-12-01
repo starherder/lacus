@@ -1,0 +1,12 @@
+{
+  "id": "testdis_chess_bg_dark",
+  "template": "npc_0",
+  "name": "testdis_chess_bg_dark",
+  "desc": "testdis_chess_bg_dark",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:chess_bg_dark"
+  },
+  "trigger": null
+}

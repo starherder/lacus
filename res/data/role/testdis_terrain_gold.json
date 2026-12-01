@@ -1,0 +1,12 @@
+{
+  "id": "testdis_terrain_gold",
+  "template": "npc_0",
+  "name": "testdis_terrain_gold",
+  "desc": "testdis_terrain_gold",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:terrain_gold"
+  },
+  "trigger": null
+}

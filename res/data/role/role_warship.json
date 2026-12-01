@@ -3,7 +3,6 @@
   "template": "npc_0",
   "name": "text_role_warship_name",
   "desc": "text_role_warship_desc",
-  "icon": "demo_chess:song_warship",
   "profession": "marine",
   "motion": {
     "speed": 90,
@@ -13,6 +12,7 @@
     "bevtree": "npc_step_battle"
   },
   "display": {
+    "photo": "demo_chess:song_warship",
     "texture": "demo_chess:song_warship",
     "ground_texture": "demo_chess:jade_white"
   },

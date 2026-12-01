@@ -191,7 +191,7 @@ bool Widget::load(XmlNode* node)
     auto canDragOut = node->BoolAttribute("drag_out");
     setCanDragOut(canDragOut);
 
-    auto acceptEvent = node->BoolAttribute("accept_event", true);
+    auto acceptEvent = node->BoolAttribute("accept_event", _acceptEvent);
     setAcceptEvent(acceptEvent);
 
     auto texname = node->Attribute("texture");
@@ -215,7 +215,15 @@ bool Widget::load(XmlNode* node)
     WidgetUtils::parseColorIfValid(_normalStatus.border_color, node->Attribute("border_color"));
     WidgetUtils::parseColorIfValid(_normalStatus.text_color, node->Attribute("text_color"));
 
-    return onLoad(node); 
+    bool result = onLoad(node); 
+
+    adjust();
+    return result;
+}
+
+void Widget::adjust()
+{
+    if(_canDragOut) _acceptEvent = true;
 }
 
 Widget* Widget::clone(Widget* parent, const std::string& newName)

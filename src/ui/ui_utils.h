@@ -93,6 +93,8 @@ public:
     static float parseMetric(const char* str, float defaultValue = 0.0f);
     static Vec2 parseVec2(const char* str, const Vec2& defaultValue = {0.0f, 0.0f});
     static Vec2 parseVec2OrMetric(const char* str, const Vec2& defaultValue = {0.0f, 0.0f});
+    static Vec4f parseVec4(const char* str, const Vec4f& defaultValue = {0.0f, 0.0f, 0.0f, 0.0f});
+    static Vec4f parseVec4OrMetric(const char* str, const Vec4f& defaultValue = {0.0f, 0.0f, 0.0f, 0.0f});
 
     static std::string parseTextAttribute(const char* text);
 };

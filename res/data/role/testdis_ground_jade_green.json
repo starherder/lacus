@@ -1,0 +1,12 @@
+{
+  "id": "testdis_ground_jade_green",
+  "template": "npc_0",
+  "name": "testdis_ground_jade_green",
+  "desc": "testdis_ground_jade_green",
+  "display": {
+    "photo": "chess:leader",
+    "texture": "chess:leader",
+    "ground_texture": "demo_chess:ground_jade_green"
+  },
+  "trigger": null
+}

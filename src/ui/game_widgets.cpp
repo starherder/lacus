@@ -2,6 +2,8 @@
 
 #include "utility/translator.h"
 
+#include <algorithm>
+
 namespace ui
 {
     DeclareWidgetType(CardWidget, "card");
@@ -30,6 +32,8 @@ namespace ui
         setAcceptEvent(true);
 
         setCanDragOut(true);
+
+        setClipChildren(false);
     }
 
     CardWidget::~CardWidget()
@@ -53,7 +57,7 @@ namespace ui
         _title = getChild<Label>("lbl_name", true);
         _level = getChild<Label>("lbl_level", true);
         _major = getChild<Label>("lbl_major", true);
-        _icon = getChild<Label>("lbl_icon", true);
+        _icon = getChild<Image>("lbl_icon", true);
         _desc = getChild<TextBox>("txt_desc", true);
 
         return true;
@@ -108,7 +112,7 @@ namespace ui
             if (child)
             {
                 child->rawSetPos({ 0, 0 });
-                child->rawSetSize(size());
+                child->rawSetSize(getContentSize());
             }
         }
     }
@@ -186,7 +190,7 @@ namespace ui
 
     CardGroup::CardGroup(const std::string& name, Widget* parent) : Group(name, parent)
     {
-        _padding = { 10.0f, 10.0f };
+        _padding = { 10.0f, 10.0f, 10.0f, 10.0f };
         setClipChildren(false);
     }
 
@@ -199,7 +203,8 @@ namespace ui
         auto cfgid = props["cfgid"].convert<std::string>();
         auto name = props["name"].convert<std::string>();
         auto desc = props["desc"].convert<std::string>();
-        auto icon = props["icon"].convert<std::string>();
+        auto photo = props.get<std::string>("photo").value_or("");
+        auto texture = props.get<std::string>("texture").value_or("");
         auto profession = props["profession"].convert<std::string>();
 
         auto lvopt = props.get<int>("level");
@@ -212,7 +217,7 @@ namespace ui
         widget->setLevel(level);
         widget->setProfession(profession);
         widget->setDesc(desc);
-        widget->setIcon(icon);
+        widget->setIcon(!photo.empty() ? photo : texture);
         widget->setData("cfgid", cfgid);
         widget->setData("index", (int)children().size());
      
@@ -363,15 +368,16 @@ namespace ui
     {
         if (_coord == Coordinate::Horizontal) 
         {
+            float contentWidth = getContentSize().x;
             float total = 0.0f;
             for (auto& card : children()) 
             {
                 total += card->size().x;
             }
 
-            float over = float(total - size().x) / children().size();
+            float over = float(total - contentWidth) / children().size();
 
-            auto pos = _padding;
+            Vec2 pos = { 0.0f, 0.0f };
             for (auto& widget : children())
             {
                 auto card = dynamic_cast<CardWidget*>(widget.get());
@@ -387,15 +393,16 @@ namespace ui
         }
         else 
         {
+            float contentHeight = getContentSize().y;
             float total = 0.0f;
             for (auto& card : children()) 
             {
                 total += card->size().y;
             }
 
-            float over = float(total - size().y) / children().size();
+            float over = float(total - contentHeight) / children().size();
 
-            auto pos = _padding;
+            Vec2 pos = { 0.0f, 0.0f };
             for (auto& card : children()) 
             {
                 card->setPos(pos);
@@ -409,8 +416,8 @@ namespace ui
         int index = 0;
         for (auto& card : children()) 
         {
-            float x = (_coord == Coordinate::Horizontal) ? _padding.x + index * (_space + card->size().x) : _padding.x;
-            float y = (_coord == Coordinate::Vertical) ? _padding.y + index * (_space + card->size().y) : _padding.y;
+            float x = (_coord == Coordinate::Horizontal) ? index * (_space + card->size().x) : 0.0f;
+            float y = (_coord == Coordinate::Vertical) ? index * (_space + card->size().y) : 0.0f;
 
             card->setPos({x, y});
             index++;
@@ -469,7 +476,7 @@ namespace ui
         adjustChildren();
     }
 
-    void CardGroup::onPaddingChanged(const Vec2& oldPadding, const Vec2& newPadding)
+    void CardGroup::onPaddingChanged(const Vec4f& oldPadding, const Vec4f& newPadding)
     {
         adjustChildren();
     }
@@ -484,9 +491,8 @@ namespace ui
         _tempCardNode = node->FirstChildElement("card");
 
         _coord = WidgetUtils::getCoord(node->Attribute("coordinate"));
-        
-        _padding = WidgetUtils::parseVec2OrMetric(node->Attribute("pad"), _padding);
-        _padding = WidgetUtils::parseVec2OrMetric(node->Attribute("padding"), _padding);
+
+        loadGroupAttributes(node);
 
         _space = WidgetUtils::parseMetric(node->Attribute("space"));
 

@@ -1,0 +1,9 @@
+{
+  "id": "testdis_icon_linchong",
+  "template": "testdis_ground_bronze",
+  "name": "text_testdis_icon_linchong_name",
+  "desc": "text_testdis_icon_linchong_desc",
+  "display": {
+    "photo": "demo_card:icon_linchong"
+  }
+}

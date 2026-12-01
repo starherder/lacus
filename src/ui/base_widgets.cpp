@@ -7,6 +7,7 @@
 
 namespace ui 
 {
+    DeclareWidgetType(Image, "image");
     DeclareWidgetType(Label, "label");
     DeclareWidgetType(TextBox, "text");
     DeclareWidgetType(Button, "button");
@@ -24,6 +25,20 @@ namespace ui
     
     // --------------------------------------------------------------------
 
+    Image::Image(const std::string& name, Widget* parent)
+        : Widget(name, parent)
+    {
+        setBgColor(Color::White);
+        setAcceptEvent(false);
+    }
+
+    bool Image::onLoad(XmlNode* node)
+    {
+        return true;
+    }
+
+    // --------------------------------------------------------------------
+
     const int Label::DefaultFontSize = 20;
     const std::string Label::DefaultFontName = "fonts/msyh.ttf";
 
@@ -31,6 +46,7 @@ namespace ui
         : Widget(name, parent)
     {
         adjust();
+        setAcceptEvent(false);
     }
 
     void Label::setFont(const std::string& name, int size)
@@ -119,6 +135,7 @@ namespace ui
     TextBox::TextBox(const std::string& name, Widget* parent) : Widget(name, parent)
     {
         adjust();
+        setAcceptEvent(false);
     }
 
     TextBox::~TextBox()
@@ -431,7 +448,6 @@ namespace ui
             return false;
         }
 
-
         adjust();
         return true;
     }
@@ -693,7 +709,6 @@ namespace ui
         auto value = node->FloatAttribute("value");
         setProgress(value);
 
-
         return true;
     }
 
@@ -878,6 +893,7 @@ namespace ui
         setValue(value);
 
         adjustSliderSize();
+        
         return true;
     }
 
@@ -959,6 +975,7 @@ namespace ui
         }
 
         _itemHeight = WidgetUtils::parseMetric(node->Attribute("item_height"), 25.0f);
+        
         return true;
     }
 

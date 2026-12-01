@@ -72,3 +72,16 @@ ui_close=关闭
 ui_save=保存
 ui_load=加载
 ui_delete=删除
+
+text_testdis_icon_chaijin_name=柴进
+text_testdis_icon_chaijin_desc=仗义疏财的小旋风，广结天下豪杰。
+text_testdis_icon_huarong_name=花荣
+text_testdis_icon_huarong_desc=箭术超群的小李广，百步穿杨。
+text_testdis_icon_huyanzhuo_name=呼延灼
+text_testdis_icon_huyanzhuo_desc=手持双鞭的名将，善使连环马阵。
+text_testdis_icon_linchong_name=林冲
+text_testdis_icon_linchong_desc=八十万禁军教头，枪棒武艺高强。
+text_testdis_icon_liying_name=李应
+text_testdis_icon_liying_desc=庄主出身的扑天雕，沉稳精干。
+text_testdis_icon_qinming_name=秦明
+text_testdis_icon_qinming_desc=性烈如火的霹雳火，冲阵勇猛。

@@ -104,10 +104,10 @@ namespace game
 		if (avatarCfg.empty() && ObjectManager::inst().findObjectCfg(line.actor))
 		{
 			const auto& props = ObjectManager::inst().getObjectCfgProperties(line.actor);
-			auto icon = props.get<std::string>("icon");
-			if (icon)
+			auto photo = props.get<std::string>("photo");
+			if (photo)
 			{
-				avatarCfg = *icon;
+				avatarCfg = *photo;
 			}
 		}
 

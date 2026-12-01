@@ -1,0 +1,9 @@
+{
+  "id": "testdis_icon_liying",
+  "template": "testdis_ground_bronze",
+  "name": "text_testdis_icon_liying_name",
+  "desc": "text_testdis_icon_liying_desc",
+  "display": {
+    "photo": "demo_card:icon_liying"
+  }
+}
