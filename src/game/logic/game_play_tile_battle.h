@@ -1,17 +1,12 @@
 #pragma once
 
 #include "game_play.h"
+#include "game/ecs/comm_comp.h"
 
 #include <optional>
 
 namespace game
 {
-	enum class GameTurnType 
-	{
-		Fighting,
-		Moving,
-	};
-	
 	enum class MoveCheckResult
 	{
 		Clear,
@@ -28,7 +23,7 @@ namespace game
 		~GamePlayTileBattle() = default;
 
 		GamePlayType getType() override { return GamePlayType::GamePlay_TileBattle; };
-		GameTurnType getTurn() { return _turnType; }
+		TurnState getTurn() { return _turnType; }
 
 		void update(float deltaTime) override;
 		void draw() override;
@@ -108,7 +103,7 @@ namespace game
 		Rect moveCameraFollowLeader(const Vec2i& dir);
 		
 	private:
-		GameTurnType _turnType = GameTurnType::Moving;
+		TurnState _turnType = TurnState::Moving;
 		bool _isDragSelecting = false;
 		
 		Rect _selectRect;

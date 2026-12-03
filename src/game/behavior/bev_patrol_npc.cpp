@@ -692,7 +692,7 @@ namespace game {
 		}
 
 		auto turn = _context->registry().try_get<CompGameTurn>(_actor);
-		if (!turn || !turn->running)
+		if (!turn || !turn->isMoving())
 		{
 			return Status::Success;
 		}
@@ -757,7 +757,7 @@ namespace game {
 		}
 
 		auto turn = _context->registry().try_get<CompGameTurn>(_actor);
-		if (!turn || !turn->running)
+		if (!turn || !turn->isMoving())
 		{
 			return Status::Success;
 		}
@@ -793,7 +793,7 @@ namespace game {
 		auto turn = _context ? _context->registry().try_get<CompGameTurn>(_actor) : nullptr;
 		if (turn)
 		{
-			turn->running = false;
+			turn->turnState = TurnState::Moving;
 		}
 	}
 
@@ -815,7 +815,7 @@ namespace game {
 		}
 
 		auto turn = _context->registry().try_get<CompGameTurn>(_actor);
-		if (!turn || !turn->running)
+		if (!turn || !turn->isMoving())
 		{
 			return Status::Success;
 		}

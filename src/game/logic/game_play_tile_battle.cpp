@@ -521,18 +521,18 @@ namespace game
 		for(auto& ent : turnViews)
 		{
 			auto& compTurn = context().registry().get<CompGameTurn>(ent);
-			compTurn.running = false;
+			compTurn.turnState = TurnState::Fighting;
 		}
 	}
 	
 	bool GamePlayTileBattle::isMoveStage()
 	{
-		return _turnType == GameTurnType::Moving;
+		return _turnType == TurnState::Moving;
 	}
 	
 	bool GamePlayTileBattle::isFightStage()
 	{
-		return _turnType == GameTurnType::Fighting;
+		return _turnType == TurnState::Fighting;
 	}
 	
 	bool GamePlayTileBattle::isFightTurnOver()
@@ -541,7 +541,7 @@ namespace game
 		for (auto& actor : entviews)
 		{
 			auto& gameTurn = entviews.get<CompGameTurn>(actor);
-			if (gameTurn.running)
+			if (gameTurn.isMoving())
 			{
 				return false;
 			}
@@ -556,7 +556,7 @@ namespace game
 		for (auto& actor : entviews)
 		{
 			auto& gameTurn = entviews.get<CompGameTurn>(actor);
-			if (!gameTurn.running)
+			if (!gameTurn.isMoving())
 			{
 				return true;
 			}
@@ -609,7 +609,7 @@ namespace game
 
 		bool isTurnOver = false;
 
-		if (_turnType == GameTurnType::Fighting)
+		if (_turnType == TurnState::Fighting)
 		{
 			isTurnOver = isFightTurnOver();
 		}
@@ -626,29 +626,30 @@ namespace game
 
 	void GamePlayTileBattle::switchGameTurn()
 	{
-		if (_turnType == GameTurnType::Moving) 
+		if (_turnType == TurnState::Moving) 
 		{
-			_turnType = GameTurnType::Fighting;
+			_turnType = TurnState::Fighting;
+
 		}
 		else 
 		{
-			_turnType = GameTurnType::Moving;
+			_turnType = TurnState::Moving;
 		}
 
-		//LogInfo("swith turn to : {}", MagicEnumText(GameTurnType, _turnType));
+		LogInfo("swith turn to : {}", MagicEnumText(TurnState, _turnType));
 
 		auto entviews = context().registry().view<CompGameTurn>();
 		for (auto& actor : entviews)
 		{
 			auto& gameTurn = entviews.get<CompGameTurn>(actor);
-			gameTurn.running = true;
+			gameTurn.turnState = _turnType;
 
-			if (_turnType == GameTurnType::Fighting)
+			if (_turnType == TurnState::Fighting)
 			{
-				if (isControlledSelectedEntity(actor) || !hasStepBattleBehavior(actor))
-				{
+				//if (isControlledSelectedEntity(actor) || !hasStepBattleBehavior(actor))
+				//{
 					startAutoFightFlow(actor);
-				}
+				//}
 			}
 		}
 	}
@@ -664,7 +665,7 @@ namespace game
 				context().registry().remove<CompBehavior>(actor);
 			}
 
-			context().registry().emplace<CompGameTurn>(actor, CompGameTurn{ _turnType == GameTurnType::Moving });
+			context().registry().emplace<CompGameTurn>(actor, CompGameTurn{ _turnType });
 		}
 	}
 	
@@ -679,7 +680,7 @@ namespace game
 	void GamePlayTileBattle::onFightFinish(entt::entity actor)
 	{
 		auto& turn = context().registry().get<CompGameTurn>(actor);
-		turn.running = false;
+		turn.turnState = TurnState::Fighting;
 	}
 		
 	void GamePlayTileBattle::onMotionStart(entt::entity actor)
@@ -688,7 +689,7 @@ namespace game
 	
 	void GamePlayTileBattle::onMotionFinish(entt::entity actor)
 	{
-		if (_turnType == GameTurnType::Moving)
+		if (_turnType == TurnState::Moving)
 		{
 			if (!isControlledSelectedEntity(actor) && hasStepBattleBehavior(actor))
 			{
@@ -697,7 +698,9 @@ namespace game
 		}
 
 		auto& turn = context().registry().get<CompGameTurn>(actor);
-		turn.running = false;
+		turn.turnState = TurnState::Fighting;
+
+		context().registry().remove<CompCameraFollow>(actor);
 	}
 
 	void GamePlayTileBattle::onMotionUpdate()

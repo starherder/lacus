@@ -118,6 +118,18 @@
                  "width":0,
                  "x":1960,
                  "y":708
+                }, 
+                {
+                 "height":0,
+                 "id":84,
+                 "name":"spawner_1",
+                 "point":true,
+                 "rotation":0,
+                 "type":"spawner",
+                 "visible":true,
+                 "width":0,
+                 "x":736,
+                 "y":616
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -167,7 +179,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":84,
+ "nextobjectid":85,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

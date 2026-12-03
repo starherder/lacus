@@ -177,9 +177,18 @@ namespace game
         tweeny::tween<float, float> tween;
     };
 
+    enum class TurnState
+    {
+        Moving,
+        Fighting,
+    };
+        
     struct CompGameTurn
     {
-        bool running = false;
+        TurnState turnState = TurnState::Moving;
+
+        bool isMoving() { return turnState == TurnState::Moving; }
+        bool isFighting() { return turnState == TurnState::Fighting; }
     };
 
     struct CompSelection
