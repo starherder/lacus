@@ -160,17 +160,15 @@ namespace game
 		// 获取可移动的对象
 		getMovableSelectedEntities(dir);
 
+		// 移动摄像机跟随头领
+		auto newView = moveCameraFollowLeader(dir);
+		
 		// 检查是否会离开视野
-		checkInViewMovableEntities(dir);
+		checkInViewMovableEntities(dir, newView);
 
-
-		for(auto& entity : _selectEntities)
+		// 可移动的对象开始移动
+		for(auto& entity : _movableEntities)
 		{
-			if (!_movableEntities.contains(entity))
-			{
-				continue;
-			}
-
 			uint8_t moveGrids = 1;
 			context().dispatcher().trigger(EvtStepMove{ entity, dir, moveGrids });
 		}
@@ -253,14 +251,11 @@ namespace game
 		return true;
 	}
 		
-	void GamePlayTileBattle::checkInViewMovableEntities(const Vec2i& dir)
+	void GamePlayTileBattle::checkInViewMovableEntities(const Vec2i& dir, const Rect& viewRect)
 	{
-		auto cameraPos = context().camera().getPos();
-		Rect viewRect{ cameraPos, context().camera().getSize() };
-		
-		for (auto& entity : _movableEntities)
+		for (auto it=_movableEntities.begin(); it!=_movableEntities.end(); )
 		{
-			auto transform = context().registry().try_get<CompTransform>(entity);
+			auto transform = context().registry().try_get<CompTransform>(*it);
 			if (transform)
 			{
 				Rect newObjRect{ transform->position, transform->size };
@@ -270,13 +265,82 @@ namespace game
 				if (!viewRect.contains(newObjRect))
 				{
 					// 会离开视野，不能移动
-					_movableEntities.erase(entity);
+					it = _movableEntities.erase(it);
+				}
+				else
+				{
+					++it;
 				}
 			}
 		}
-		
 	}
-	
+
+	Rect GamePlayTileBattle::moveCameraFollowLeader(const Vec2i& dir)
+	{
+		const auto& cameraPos = context().camera().getPos();
+		Rect viewRect { cameraPos, context().camera().getSize() };
+		
+		// get moving leader
+		entt::entity leader = entt::null;
+		for (auto& entity : _movableEntities)
+		{
+			const auto& compComm = context().registry().get<CompComm>(entity);
+			if (compComm.type == ObjectType::Npc &&
+				compComm.side == CampSide::Gangster &&
+				compComm.rank == RoleRank::Chief)
+			{
+				leader = entity;
+			}
+		}
+
+		// leader not on moving 
+		if (!context().registry().valid(leader))
+		{
+			return viewRect;
+		}
+
+		// get grid of leader
+		const auto& compTrans = context().registry().get<CompTransform>(leader);
+		const auto& leaderGrid = context().scene().getGridFromPos(compTrans.position);
+		
+		// get grid of center
+		Vec2f centerPos = viewRect.pos() + viewRect.size()/2.0f;
+		const auto& centerGrid = context().scene().getGridFromPos(centerPos);
+
+		// will camera still in scene ?
+		Rect sceneRect = {Vec2{0.0f,0.0f}, context().scene().sceneSize()};
+		Rect newViewRect = {viewRect.pos() + Vec2(dir)*context().scene().tileSize(), viewRect.size()};
+		bool cameraInScene = sceneRect.contains(newViewRect);
+		
+		// leader at horizonal center
+		if (cameraInScene && leaderGrid.x == centerGrid.x && dir.x != 0)
+		{
+			CompCameraFollow compCamFollow{dir};
+			context().registry().emplace_or_replace<CompCameraFollow>(leader, compCamFollow);
+
+			return Rect{viewRect.pos() + Vec2(dir) * context().scene().tileSize(), viewRect.size()};
+		}
+		else
+		{
+			context().registry().remove<CompCameraFollow>(leader);
+		}
+		
+		// leader at vertical center
+		if (cameraInScene && leaderGrid.y == centerGrid.y && dir.y != 0)
+		{
+			CompCameraFollow compCamFollow{dir};
+			context().registry().emplace_or_replace<CompCameraFollow>(leader, compCamFollow);
+			
+			return Rect{viewRect.pos() + Vec2(dir) * context().scene().tileSize(), viewRect.size()};
+		}
+		else
+		{
+			context().registry().remove<CompCameraFollow>(leader);
+		}
+		
+		return viewRect;
+	}
+		
 	bool GamePlayTileBattle::getMovableSelectedEntities(const Vec2i& dir)
 	{
 		_movableEntities.clear();

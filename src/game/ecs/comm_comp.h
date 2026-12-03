@@ -324,6 +324,10 @@ namespace game
         entt::entity who_spawn_me;
     };
 
+    struct CompCameraFollow
+    {
+        Vec2i dir;
+    };
 
     inline ObjectType getNpcType(const std::string& npctype) 
     {

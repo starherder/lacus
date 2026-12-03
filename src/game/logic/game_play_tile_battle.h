@@ -93,7 +93,7 @@ namespace game
 		bool getMovableSelectedEntities(const Vec2i& dir);
 
 		// 检查不会离开视野的可移动对象
-		void checkInViewMovableEntities(const Vec2i& dir);
+		void checkInViewMovableEntities(const Vec2i& dir, const Rect& viewRect);
 				
 		// 选择所有矩形框内的对象
 		void selectAllEntitiesInRect(const Rect& rect);
@@ -104,6 +104,9 @@ namespace game
 		// 检查对象能否向dir方向移动一格
 		bool checkEntityMove(entt::entity entity, const Vec2i& dir);
 
+		// 摄像机跟随头领
+		Rect moveCameraFollowLeader(const Vec2i& dir);
+		
 	private:
 		GameTurnType _turnType = GameTurnType::Moving;
 		bool _isDragSelecting = false;

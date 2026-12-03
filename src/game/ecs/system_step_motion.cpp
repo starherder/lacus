@@ -36,6 +36,23 @@ namespace game
             motion.tween.step(delta);
         }
 
+        // camera follow this entity
+        auto cam_view = _context.registry().view<CompCameraFollow, CompTransform>();
+        for (auto& ent : cam_view)
+        {
+            const auto& compCamera = _context.registry().get<CompCameraFollow>(ent);
+            const auto& compTrans = _context.registry().get<CompTransform>(ent);
+
+            Vec2 objPos = compTrans.position;
+            Vec2 camPos = _context.camera().getPos();
+            Vec2 camSize = _context.camera().getSize();
+
+            camPos.x = (compCamera.dir.x != 0) ? objPos.x - camSize.x/2 : camPos.x;
+            camPos.y = (compCamera.dir.y != 0) ? objPos.y - camSize.y/2 : camPos.y;
+            
+            _context.camera().setPos(camPos);
+        }
+
         _context.gamePlay().onMotionUpdate();
     }
 
@@ -97,7 +114,7 @@ namespace game
             tweenMode = _context.gameConfig().motion.swim;
         }
 
-        int ticks = (glm::distance(curPos, nextPos) / moveSpeed) * 1000;
+        int ticks = static_cast<int>((glm::distance(curPos, nextPos) / moveSpeed) * 1000.0f);
         motion.tween = tweeny::from(curPos.x, curPos.y)
             .to(nextPos.x, nextPos.y)
             .during(ticks)
