@@ -84,56 +84,22 @@ namespace game
 		}
 	}
 
-	void GamePlayTileBattle::onMouseLeftPressed(const Vec2& pos)
+	void GamePlayTileBattle::selectAllEntitiesInRect(const Rect& rect)
 	{
-		if (context().gamePaused())
+		if (rect.size().length() <= 0 )
 		{
+			auto selent = context().scene().findObjectAtPos(_selectRect.pos());
+			if (canSelectEntity(selent))
+			{
+				onSelectChange({ selent });
+			}
+			else
+			{
+				unselectAll();
+			}
 			return;
 		}
-
-		auto scenePos = context().camera().screenToWorld(pos);
-		_selectRect = Rect{ scenePos.x, scenePos.y, 0.0f, 0.0f };
-
-		auto selent = context().scene().findObjectAtPos(_selectRect.pos());
-		if (canSelectEntity(selent))
-		{
-			onSelectChange({ selent });
-		}
-		else
-		{
-			unselectAll();
-		}
-	}
-
-	void GamePlayTileBattle::onMouseLeftRelease(const Vec2& pos)
-	{
-		if (context().gamePaused())
-		{
-			_selectRect = { 0,0,0,0 };
-			return;
-		}
-
-		_selectRect = { 0,0,0,0 };
-	}
-	
-	void GamePlayTileBattle::onMouseLeftDrag(const Vec2& pos, const Vec2& offset)
-	{
-		if (context().gamePaused())
-		{
-			_selectRect = { 0,0,0,0 };
-			return;
-		}
-
-		if (ui::GuiManager::inst().isDragging())
-		{
-			_selectRect = { 0,0,0,0 };
-			return;
-		}
-
-		auto scenePos = context().camera().screenToWorld(pos);
-		_selectRect.w = scenePos.x - _selectRect.x;
-		_selectRect.h = scenePos.y - _selectRect.y;
-
+		
 		EntitySet selents;
 		for (auto& entity : context().scene().getObjectsInRect(_selectRect))
 		{
@@ -143,6 +109,35 @@ namespace game
 			}
 		}
 		onSelectChange(selents);
+	}
+
+	void GamePlayTileBattle::onMouseLeftPressed(const Vec2& pos)
+	{
+		auto scenePos = context().camera().screenToWorld(pos);
+		_selectRect = Rect{ scenePos.x, scenePos.y, 0.0f, 0.0f };
+		_isDragSelecting = true;
+
+		selectAllEntitiesInRect(_selectRect);
+	}
+	
+	void GamePlayTileBattle::onMouseLeftRelease(const Vec2& pos)
+	{
+		_selectRect = { 0,0,0,0 };
+		_isDragSelecting = true;
+	}
+	
+	void GamePlayTileBattle::onMouseLeftDrag(const Vec2& pos, const Vec2& offset)
+	{
+		if (!_isDragSelecting)
+		{
+			return;
+		}
+
+		auto scenePos = context().camera().screenToWorld(pos);
+		_selectRect.w = scenePos.x - _selectRect.x;
+		_selectRect.h = scenePos.y - _selectRect.y;
+
+		selectAllEntitiesInRect(_selectRect);
 	}
 
 	void GamePlayTileBattle::onMouseMotion(const Vec2& pos, const Vec2& offset )
@@ -161,68 +156,17 @@ namespace game
 		{
 		    return;
 		}
-		
-		auto baseMovableEntities = getMovableSelectedEntities(dir);
-		if (baseMovableEntities.empty())
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
 
-		auto leader = getControlLeaderEntity();
-		auto cameraPos = context().camera().getPos();
-		Rect currentView{ cameraPos, context().camera().getSize() };
-		auto movableEntities = getMovableSelectedEntities(dir, &currentView);
-		bool canFollowCamera = false;
+		// 获取可移动的对象
+		getMovableSelectedEntities(dir);
 
-		if (leader != entt::null && baseMovableEntities.contains(leader) &&
-			(isLeaderAtViewCenter() || willLeaderReachViewCenter(leader, dir)))
-		{
-			auto leaderTransform = context().registry().try_get<CompTransform>(leader);
-			if (!leaderTransform)
-			{
-				_followLeaderCamera = false;
-				_leaderMoveDir = { 0, 0 };
-				return;
-			}
+		// 检查是否会离开视野
+		checkInViewMovableEntities(dir);
 
-			auto leaderTargetGrid = context().scene().getGridFromPos(leaderTransform->position) + dir;
-			auto leaderTargetPos = context().scene().getGridCenterPos(leaderTargetGrid);
-			auto followCameraPos = clampCameraPos(leaderTargetPos - context().camera().getSize() / 2.0f);
-			Rect followView{ followCameraPos, context().camera().getSize() };
 
-			// 用“本步结束后的视野”重新解析移动队列，避免选中角色走出画面。
-			auto followMovableEntities = getMovableSelectedEntities(dir, &followView);
-			if (followMovableEntities.contains(leader) &&
-				arePlayerRolesInsideView(followCameraPos, followMovableEntities, dir))
-			{
-				movableEntities = followMovableEntities;
-				canFollowCamera = true;
-			}
-		}
-
-		if (movableEntities.empty())
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
-
-		if (leader != entt::null && movableEntities.contains(leader) && canFollowCamera)
-		{
-			_leaderMoveDir = dir;
-			_followLeaderCamera = isLeaderAtViewCenter();
-		}
-		else
-		{
-			_leaderMoveDir = { 0, 0 };
-			_followLeaderCamera = false;
-		}
-		
 		for(auto& entity : _selectEntities)
 		{
-			if (!movableEntities.contains(entity))
+			if (!_movableEntities.contains(entity))
 			{
 				continue;
 			}
@@ -232,27 +176,121 @@ namespace game
 		}
 	}
 
-	GamePlayTileBattle::EntitySet GamePlayTileBattle::getMovableSelectedEntities(const Vec2i& dir, const Rect* viewRect)
+	MoveCheckResult GamePlayTileBattle::checkEnterGrid(entt::entity entity, const Vec2i& grid)
 	{
-		EntitySet movableEntities;
+		if (context().scene().getGridWalkType(grid) == (int)tilemap::WalkType::Collision)
+		{
+			return MoveCheckResult::Blocked;
+		}
+
+		MoveCheckResult result = MoveCheckResult::Clear;
+		for (auto& obj : context().scene().getObjectsInGrid(grid))
+		{
+			if (obj == entity)
+			{
+				continue;
+			}
+
+			auto pComm = context().registry().try_get<CompComm>(obj);
+			if (!pComm || pComm->type != ObjectType::Npc)
+			{
+				continue;
+			}
+
+			if (_movableEntities.contains(obj))
+			{
+				continue;
+			}
+
+			if (_pendingEntities.contains(obj))
+			{
+				result = MoveCheckResult::Pending;
+				continue;
+			}
+
+			return MoveCheckResult::Blocked;
+		}
+
+		return result;
+	};
+
+	bool GamePlayTileBattle::checkEntityMove(entt::entity entity, const Vec2i& dir)
+	{
+		if (!_pendingEntities.contains(entity))
+		{
+			return false;
+		}
+
+		auto transform = context().registry().try_get<CompTransform>(entity);
+		if (!transform)
+		{
+			return false;
+		}
+	
+		MoveCheckResult result = MoveCheckResult::Clear;
+		auto enterGrids = context().scene().getObjectMoveEnterGrids(*transform, dir);
+		for (auto& grid : enterGrids)
+		{
+			auto gridResult = checkEnterGrid(entity, grid);
+			if (gridResult == MoveCheckResult::Blocked)
+			{
+				return false;
+			}
+
+			if (gridResult == MoveCheckResult::Pending)
+			{
+				result = MoveCheckResult::Pending;
+			}
+		}
+		
+		if (result != MoveCheckResult::Clear)
+		{
+			return false;
+		}
+
+		_movableEntities.insert(entity);
+		_pendingEntities.erase(entity);
+		return true;
+	}
+		
+	void GamePlayTileBattle::checkInViewMovableEntities(const Vec2i& dir)
+	{
+		auto cameraPos = context().camera().getPos();
+		Rect viewRect{ cameraPos, context().camera().getSize() };
+		
+		for (auto& entity : _movableEntities)
+		{
+			auto transform = context().registry().try_get<CompTransform>(entity);
+			if (transform)
+			{
+				Rect newObjRect{ transform->position, transform->size };
+				newObjRect.x += dir.x * context().scene().tileSize().x;
+				newObjRect.y += dir.y * context().scene().tileSize().y;
+
+				if (!viewRect.contains(newObjRect))
+				{
+					// 会离开视野，不能移动
+					_movableEntities.erase(entity);
+				}
+			}
+		}
+		
+	}
+	
+	bool GamePlayTileBattle::getMovableSelectedEntities(const Vec2i& dir)
+	{
+		_movableEntities.clear();
+		_pendingEntities.clear();
 
 		// dir 只支持 4 个方向
 		if (dir.x * dir.x + dir.y * dir.y != 1)
 		{
-			return movableEntities;
+			return false;
 		}
-
-		enum class MoveCheckResult
-		{
-			Clear,
-			Pending,
-			Blocked,
-		};
 
 		bool mvHorizonal = (dir.x != 0);
 		bool mvForward = (dir.x + dir.y) > 0;
 		std::map<int, std::map<int, entt::entity>> sortEntitiyLines;
-		EntitySet pendingEntities;
 
 		for (auto& entity : _selectEntities)
 		{
@@ -268,7 +306,7 @@ namespace game
 				continue;
 			}
 
-			pendingEntities.insert(entity);
+			_pendingEntities.insert(entity);
 			auto grid = context().scene().getGridFromPos(transform->position);
 			if (mvHorizonal)
 			{
@@ -280,94 +318,6 @@ namespace game
 			}
 		}
 
-		auto checkEnterGrid = [&](entt::entity entity, const Vec2i& grid)
-		{
-			if (context().scene().getGridWalkType(grid) == (int)tilemap::WalkType::Collision)
-			{
-				return MoveCheckResult::Blocked;
-			}
-
-			MoveCheckResult result = MoveCheckResult::Clear;
-			for (auto& obj : context().scene().getObjectsInGrid(grid))
-			{
-				if (obj == entity)
-				{
-					continue;
-				}
-
-				auto pComm = context().registry().try_get<CompComm>(obj);
-				if (!pComm || pComm->type != ObjectType::Npc)
-				{
-					continue;
-				}
-
-				if (movableEntities.contains(obj))
-				{
-					continue;
-				}
-
-				if (pendingEntities.contains(obj))
-				{
-					result = MoveCheckResult::Pending;
-					continue;
-				}
-
-				return MoveCheckResult::Blocked;
-			}
-
-			return result;
-		};
-
-		auto checkEntity = [&](entt::entity entity)
-		{
-			auto transform = context().registry().try_get<CompTransform>(entity);
-			if (!transform)
-			{
-				return MoveCheckResult::Blocked;
-			}
-
-			if (viewRect && !viewRect->contains(getEntityMoveAABB(entity, dir)))
-			{
-				// 选中角色本步移动后的占格不能离开最终视野；被跳过的角色仍会阻挡后面的队列。
-				return MoveCheckResult::Blocked;
-			}
-
-			MoveCheckResult result = MoveCheckResult::Clear;
-			auto enterGrids = context().scene().getObjectMoveEnterGrids(*transform, dir);
-			for (auto& grid : enterGrids)
-			{
-				auto gridResult = checkEnterGrid(entity, grid);
-				if (gridResult == MoveCheckResult::Blocked)
-				{
-					return MoveCheckResult::Blocked;
-				}
-
-				if (gridResult == MoveCheckResult::Pending)
-				{
-					result = MoveCheckResult::Pending;
-				}
-			}
-
-			return result;
-		};
-
-		auto tryResolveEntity = [&](entt::entity entity)
-		{
-			if (!pendingEntities.contains(entity))
-			{
-				return false;
-			}
-
-			if (checkEntity(entity) != MoveCheckResult::Clear)
-			{
-				return false;
-			}
-
-			movableEntities.insert(entity);
-			pendingEntities.erase(entity);
-			return true;
-		};
-
 		bool progress = true;
 		while (progress)
 		{
@@ -378,27 +328,24 @@ namespace game
 				{
 					for (auto it = others.rbegin(); it != others.rend(); ++it)
 					{
-						progress = tryResolveEntity(it->second) || progress;
+						progress = checkEntityMove(it->second, dir) || progress;
 					}
 				}
 				else
 				{
 					for (auto& [c2, entity] : others)
 					{
-						progress = tryResolveEntity(entity) || progress;
+						progress = checkEntityMove(entity, dir) || progress;
 					}
 				}
 			}
 		}
 
-		return movableEntities;
+		return true;
 	}
 
 	void GamePlayTileBattle::unselectAll()
 	{
-		_followLeaderCamera = false;
-		_leaderMoveDir = { 0, 0 };
-
 		auto selviews = context().registry().view<CompSelection>();
 		for (auto& ent : selviews)
 		{
@@ -412,21 +359,8 @@ namespace game
 		_selectEntities.clear();
 	}
 	
-	entt::entity GamePlayTileBattle::getSelectEntity() 
-	{
-		if(_selectEntities.empty())
-		{
-			return entt::null;
-		}
-
-		return *(_selectEntities.begin());
-	}
-
 	void GamePlayTileBattle::onSelectChange(const EntitySet& selectEntities)
 	{
-		_followLeaderCamera = false;
-		_leaderMoveDir = { 0, 0 };
-
 		std::set<entt::entity> intersetVec;
 		std::set_intersection(_selectEntities.begin(), _selectEntities.end(),
 								selectEntities.begin(), selectEntities.end(),
@@ -493,19 +427,6 @@ namespace game
 		return isSelectedEntity(entity) && canControlEntity(entity);
 	}
 
-	entt::entity GamePlayTileBattle::getControlLeaderEntity()
-	{
-		for (auto& entity : _selectEntities)
-		{
-			if (canControlEntity(entity))
-			{
-				return entity;
-			}
-		}
-
-		return entt::null;
-	}
-
 	bool GamePlayTileBattle::hasStepBattleBehavior(entt::entity entity)
 	{
 		auto behavior = context().registry().try_get<CompBehavior>(entity);
@@ -538,17 +459,6 @@ namespace game
 			auto& compTurn = context().registry().get<CompGameTurn>(ent);
 			compTurn.running = false;
 		}
-
-#if 0
-		for (auto& entity : _selectEntities)
-		{
-			auto pGameTurn = context().registry().try_get<CompGameTurn>(entity);
-			if (pGameTurn && _turnType == GameTurnType::Moving)
-			{
-				pGameTurn->running = false;
-			}
-		}
-#endif
 	}
 	
 	bool GamePlayTileBattle::isMoveStage()
@@ -615,221 +525,6 @@ namespace game
 
 		auto rect = context().camera().projectRect(_selectRect);
 		context().painter().drawRect(Color::Red, rect, 0, 2);
-	}
-
-	bool GamePlayTileBattle::hasMovingSelectedEntity()
-	{
-		for (auto& entity : _selectEntities)
-		{
-			if (!canControlEntity(entity))
-			{
-				continue;
-			}
-
-			auto motion = context().registry().try_get<CompStepMotion>(entity);
-			if (motion && motion->state == MotionState::Moving)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	bool GamePlayTileBattle::isLeaderAtViewCenter()
-	{
-		auto leader = getControlLeaderEntity();
-		if (leader == entt::null || !context().registry().valid(leader))
-		{
-			return false;
-		}
-
-		auto transform = context().registry().try_get<CompTransform>(leader);
-		if (!transform)
-		{
-			return false;
-		}
-
-		auto viewCenter = context().camera().getPos() + context().camera().getSize() / 2.0f;
-		return glm::length(transform->position - viewCenter) <= 1.0f;
-	}
-
-	bool GamePlayTileBattle::hasLeaderReachedViewCenter(entt::entity leader)
-	{
-		if (_leaderMoveDir.x == 0 && _leaderMoveDir.y == 0)
-		{
-			return false;
-		}
-
-		auto transform = context().registry().try_get<CompTransform>(leader);
-		if (!transform)
-		{
-			return false;
-		}
-
-		auto viewCenter = context().camera().getPos() + context().camera().getSize() / 2.0f;
-		auto offset = transform->position - viewCenter;
-		return offset.x * _leaderMoveDir.x + offset.y * _leaderMoveDir.y >= -1.0f;
-	}
-
-	bool GamePlayTileBattle::willLeaderReachViewCenter(entt::entity leader, const Vec2i& dir)
-	{
-		if (dir.x == 0 && dir.y == 0)
-		{
-			return false;
-		}
-
-		auto viewCenter = context().camera().getPos() + context().camera().getSize() / 2.0f;
-		auto transform = context().registry().try_get<CompTransform>(leader);
-		if (!transform)
-		{
-			return false;
-		}
-
-		auto targetGrid = context().scene().getGridFromPos(transform->position) + dir;
-		auto targetPos = context().scene().getGridCenterPos(targetGrid);
-		auto offset = targetPos - viewCenter;
-		return offset.x * dir.x + offset.y * dir.y >= -1.0f;
-	}
-
-	Rect GamePlayTileBattle::getEntityMoveAABB(entt::entity entity, const Vec2i& dir)
-	{
-		auto transform = context().registry().try_get<CompTransform>(entity);
-		if (!transform)
-		{
-			return {};
-		}
-
-		auto nextTransform = *transform;
-		auto nextGrid = context().scene().getGridFromPos(transform->position) + dir;
-		nextTransform.position = context().scene().getGridCenterPos(nextGrid);
-		return context().scene().getGridAlignedAABB(nextTransform);
-	}
-
-	bool GamePlayTileBattle::arePlayerRolesInsideView(const Vec2& cameraPos)
-	{
-		return arePlayerRolesInsideView(cameraPos, {}, { 0, 0 });
-	}
-
-	bool GamePlayTileBattle::arePlayerRolesInsideView(const Vec2& cameraPos, const EntitySet& movingEntities, const Vec2i& dir)
-	{
-		Rect viewRect{ cameraPos, context().camera().getSize() };
-		auto views = context().registry().view<CompComm, CompTransform>();
-		for (auto& entity : views)
-		{
-			if (context().registry().try_get<CompDead>(entity))
-			{
-				continue;
-			}
-
-			auto& comm = views.get<CompComm>(entity);
-			if (comm.type != ObjectType::Npc || comm.side != CampSide::Gangster)
-			{
-				continue;
-			}
-
-			auto& transform = views.get<CompTransform>(entity);
-			// 正在执行本次移动的角色，用目标格占用范围验证最终画面。
-			auto roleAABB = movingEntities.contains(entity) ?
-				getEntityMoveAABB(entity, dir) :
-				context().scene().getGridAlignedAABB(transform);
-			if (!viewRect.contains(roleAABB))
-			{
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	std::optional<Vec2> GamePlayTileBattle::getSelectedEntitiesCenter()
-	{
-		Vec2 center = { 0.0f, 0.0f };
-		int count = 0;
-		for (auto& entity : _selectEntities)
-		{
-			if (!context().registry().valid(entity))
-			{
-				continue;
-			}
-
-			auto transform = context().registry().try_get<CompTransform>(entity);
-			if (!transform)
-			{
-				continue;
-			}
-
-			center += transform->position;
-			++count;
-		}
-
-		if (count == 0)
-		{
-			return std::nullopt;
-		}
-
-		return center / (float)count;
-	}
-
-	Vec2 GamePlayTileBattle::clampCameraPos(const Vec2& pos)
-	{
-		auto sceneSize = context().scene().sceneSize();
-		auto viewSize = context().camera().getSize();
-		return {
-			std::clamp(pos.x, 0.0f, std::max(0.0f, sceneSize.x - viewSize.x)),
-			std::clamp(pos.y, 0.0f, std::max(0.0f, sceneSize.y - viewSize.y))
-		};
-	}
-
-	void GamePlayTileBattle::followMovingSelection()
-	{
-		if (!hasMovingSelectedEntity())
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
-
-		auto leader = getControlLeaderEntity();
-		if (leader == entt::null || !context().registry().valid(leader))
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
-
-		auto motion = context().registry().try_get<CompStepMotion>(leader);
-		if (!motion || motion->state != MotionState::Moving)
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
-
-		auto transform = context().registry().try_get<CompTransform>(leader);
-		if (!transform)
-		{
-			_followLeaderCamera = false;
-			_leaderMoveDir = { 0, 0 };
-			return;
-		}
-
-		if (!_followLeaderCamera)
-		{
-			// Start following once the leader reaches or passes the view center.
-			_followLeaderCamera = hasLeaderReachedViewCenter(leader);
-			if (!_followLeaderCamera)
-			{
-				return;
-			}
-		}
-
-		auto target = transform->position - context().camera().getSize() / 2.0f;
-		target = clampCameraPos(target);
-		if (arePlayerRolesInsideView(target))
-		{
-			context().camera().setPos(target);
-		}
 	}
 
 	void GamePlayTileBattle::update(float deltaTime)
@@ -943,7 +638,6 @@ namespace game
 
 	void GamePlayTileBattle::onMotionUpdate()
 	{
-		followMovingSelection();
 	}
 
 	void GamePlayTileBattle::startAutoFightFlow(entt::entity actor)

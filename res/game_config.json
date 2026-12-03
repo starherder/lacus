@@ -16,8 +16,8 @@
 		"ground_color_drag_error": "#FF808080",
 		"border_color_drag_error": "#FF8080F0",
 
-		"chess_gangster_ground_color": "#FFFFFFFF",
-		"#chess_gangster_ground_color": "#88FF88FF",
+		"#chess_gangster_ground_color": "#FFFFFFFF",
+		"chess_gangster_ground_color": "#88FF88FF",
 		"chess_officer_ground_color": "#FF8888FF",
 		"chess_rebel_ground_color": "#FFFF88FF",
 		"chess_civil_ground_color": "#DDDDDDFF",

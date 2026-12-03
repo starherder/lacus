@@ -370,7 +370,7 @@ void GameScene::setDebugInfo(bool show)
 void GameScene::initQuadTree()
 {
     auto sceneSize = _tileMap.mapSize() * _tileMap.tileSize();
-    auto scenebox = BoxType(0.0f, 0.0f, sceneSize.x, sceneSize.y);
+    auto scenebox = BoxType(0.0f, 0.0f, (float)sceneSize.x, (float)sceneSize.y);
     _quadBoxes.clear();
 
     auto getAABB = [this](const entt::entity ent)
@@ -1185,7 +1185,7 @@ const GameScene::EntityDisMap& GameScene::getObjectsInCircle(const Vec2& center,
         auto objects = getObjectsInGrid(grid);
         for (auto& obj : objects)
         {
-            result.insert({ 0, obj });
+            result.insert({ 0.0f, obj });
         }
         return result;
     }

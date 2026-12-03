@@ -11,7 +11,14 @@ namespace game
 		Fighting,
 		Moving,
 	};
-
+	
+	enum class MoveCheckResult
+	{
+		Clear,
+		Pending,
+		Blocked,
+	};
+	
 	class GamePlayTileBattle : public GamePlay, public signals::SlotHandler
 	{
 		using EntitySet = std::set<entt::entity>;
@@ -26,7 +33,6 @@ namespace game
 		void update(float deltaTime) override;
 		void draw() override;
 		
-		entt::entity getSelectEntity() override;
 		std::set<entt::entity> getSelectEntities() override { return _selectEntities; }
 
 	public:
@@ -70,36 +76,46 @@ namespace game
 
 		void unselectAll();
 		void onSelectChange(const EntitySet& selectEntities);
+		
 		bool canSelectEntity(entt::entity entity);
-		bool canControlEntity(entt::entity entity);
 		bool isSelectedEntity(entt::entity entity) const;
+		
+		bool canControlEntity(entt::entity entity);
 		bool isControlledSelectedEntity(entt::entity entity);
-		entt::entity getControlLeaderEntity();
+		
 		bool hasStepBattleBehavior(entt::entity entity);
 		void setBehaviorTreeEnabled(entt::entity entity, bool enabled);
 
+		// 开始自动战斗
 		void startAutoFightFlow(entt::entity actor);
 
-		EntitySet getMovableSelectedEntities(const Vec2i& dir, const Rect* viewRect = nullptr);
-		bool hasMovingSelectedEntity();
-		bool isLeaderAtViewCenter();
-		bool hasLeaderReachedViewCenter(entt::entity leader);
-		bool willLeaderReachViewCenter(entt::entity leader, const Vec2i& dir);
-		Rect getEntityMoveAABB(entt::entity entity, const Vec2i& dir);
-		bool arePlayerRolesInsideView(const Vec2& cameraPos);
-		bool arePlayerRolesInsideView(const Vec2& cameraPos, const EntitySet& movingEntities, const Vec2i& dir);
-		std::optional<Vec2> getSelectedEntitiesCenter();
-		Vec2 clampCameraPos(const Vec2& pos);
-		void followMovingSelection();
-		
+		// 获取已选中的对象里可移动的部分
+		bool getMovableSelectedEntities(const Vec2i& dir);
+
+		// 检查不会离开视野的可移动对象
+		void checkInViewMovableEntities(const Vec2i& dir);
+				
+		// 选择所有矩形框内的对象
+		void selectAllEntitiesInRect(const Rect& rect);
+
+		// 对象能否进入此格
+		MoveCheckResult checkEnterGrid(entt::entity entity, const Vec2i& grid);
+
+		// 检查对象能否向dir方向移动一格
+		bool checkEntityMove(entt::entity entity, const Vec2i& dir);
+
 	private:
 		GameTurnType _turnType = GameTurnType::Moving;
+		bool _isDragSelecting = false;
+		
 		Rect _selectRect;
 		EntitySet _selectEntities;
-		Vec2i _leaderMoveDir = { 0, 0 };
-		bool _followLeaderCamera = false;
 
 		// Ctrl 是否处于按下状态，用于忽略系统重复发送的按下事件
 		bool _ctrlPressed = false;
+
+		// 检测移动的临时数据
+		EntitySet _movableEntities;
+		EntitySet _pendingEntities;
 	};
 }

@@ -12,7 +12,16 @@ DeclareEcsSystem(RenderSystem, EcsPriority::Middle);
 
 Color RenderSystem::getBorderColor(CampSide side)
 {
-    return _context.gameConfig().display.chess_border_color;
+    //return _context.gameConfig().display.chess_border_color;
+    
+    switch (side)
+    {
+    case CampSide::Officer: return _context.gameConfig().display.chess_officer_ground_color;
+    case CampSide::Rebel: return _context.gameConfig().display.chess_rebel_ground_color;
+    case CampSide::Gangster: return _context.gameConfig().display.chess_gangster_ground_color;
+    case CampSide::Civilian: return _context.gameConfig().display.chess_civil_ground_color;
+    default: return _context.gameConfig().display.chess_border_color;
+    }
 }
 
 Color RenderSystem::getFontColor(CampSide side)
@@ -22,6 +31,7 @@ Color RenderSystem::getFontColor(CampSide side)
 
 Color RenderSystem::getGroundColor(CampSide side)
 {
+    /*
     switch (side)
     {
     case CampSide::Officer: return _context.gameConfig().display.chess_officer_ground_color;
@@ -29,8 +39,9 @@ Color RenderSystem::getGroundColor(CampSide side)
     case CampSide::Gangster: return _context.gameConfig().display.chess_gangster_ground_color;
     case CampSide::Civilian: return _context.gameConfig().display.chess_civil_ground_color;
     default: return Color::White;
-    }
-
+    } 
+    return Color::White;
+    */
     return Color::White;
 }
 
@@ -502,6 +513,7 @@ void RenderSystem::drawObjects(DisplayLayer layer)
             if (display.ground_texture != nullptr)
             { 
                 painter.drawTexTile(display.ground_texture, dstrect, transform.rotation.x, corner, ground_color);
+                painter.drawRect(border_color, dstrect, corner, 3.0f, transform.rotation.x);
             }
             else
             {
