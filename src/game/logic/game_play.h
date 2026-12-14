@@ -37,6 +37,9 @@ namespace game
 		virtual void update(float deltaTime) = 0;
 		virtual void draw() = 0;
 
+		// 重置玩法状态（切换/重新加载场景时调用）
+		virtual void reset() {}
+
 		virtual bool isTileBattle() { return false; }
 		virtual bool isAutoChess() { return false; }
 		

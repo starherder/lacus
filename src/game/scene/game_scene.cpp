@@ -78,7 +78,7 @@ Vec2 GameScene::getGridCenterPos(const Vec2i& grid)
 Vec2i GameScene::getObjectGridSize(const CompTransform& trans)
 {
     auto tile = tileSize();
-    auto size = trans.base_size.length() > 1e-8f ? trans.base_size : trans.size;
+    auto size = trans.size;
     return {
         std::max(1, (int)std::ceil(size.x / tile.x)),
         std::max(1, (int)std::ceil(size.y / tile.y))
@@ -531,7 +531,6 @@ void GameScene::spawnHandCardsAtStartPoint()
         }
 
         placeObjectInScene(ent, getGridCenterPos(grid.value()));
-        _context.gameData().removeHandCard(cfgid);
 
         if (hasChief && index == 0)
         {
@@ -553,6 +552,12 @@ void GameScene::unloadObjects()
     _sceneObjects.clear();
 
     _collisionDebugRects.clear();
+
+    // 重置玩法状态（选中、回合等）
+    if (_gamePlay)
+    {
+        _gamePlay->reset();
+    }
 }
 
 entt::entity GameScene::findObjectAtPos(const Vec2& pos)
@@ -583,7 +588,7 @@ entt::entity GameScene::findObjectAtPos(const Vec2& pos)
 entt::entity GameScene::createMapObject(const tilemap::MapObject& mapObj)
 {
     // 起始点只是地图标记，不需要创建实体。
-    auto objType = getNpcType(mapObj.type);
+    auto objType = getObjectType(mapObj.type);
     if(objType == ObjectType::StartPoint)
     {
         auto grid = getGridFromPos(mapObj.pos);
@@ -597,7 +602,9 @@ entt::entity GameScene::createMapObject(const tilemap::MapObject& mapObj)
     auto optSide = _tileMap.getObjectProperty<int>(mapObj.id, "side");
     auto side = optSide ? (CampSide)optSide.value() : CampSide::None;
 
-    auto ent = createObjectInScene(mapObj.name, mapObj.pos, side);
+    // 地图上的对象坐标统一吸附到格子中心，保证箱子/角色都在 grid 上
+    auto pos = normalToGridPos(mapObj.pos);
+    auto ent = createObjectInScene(mapObj.name, pos, side);
     if(ent==entt::null)
     {
         return ent;
@@ -799,7 +806,7 @@ bool GameScene::canPlaceActorAtGrid(const Vec2i& grid, const CompTransform& tran
             return false;
         }
 
-        if (hasObjectInGrid(actorGrid, ObjectType::Npc))
+        if (hasObjectInGrid(actorGrid, ObjectType::Role))
         {
             return false;
         }
@@ -1041,7 +1048,7 @@ void GameScene::onRoleCrossGrid(const EvtRoleCrossGrid& e)
 
         const auto pRoleTrans = _registry.try_get<CompTransform>(role);
         const auto pRoleComm = _registry.try_get<CompComm>(role);
-        if (!pRoleTrans || !pRoleComm || pRoleComm->type != ObjectType::Npc)
+        if (!pRoleTrans || !pRoleComm || pRoleComm->type != ObjectType::Role)
         {
             continue;
         }

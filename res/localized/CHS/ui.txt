@@ -37,9 +37,15 @@ ui_item_amount_fmt={}x{}
 
 obj_type_item=物品
 obj_type_npc=角色
+obj_type_block=箱子
 obj_type_spawner=刷怪点
 obj_type_start=出生点
 obj_type_other=其它
+
+tip_need_level=未达到等级
+tip_role_cannot_push=该角色推不动
+tip_cannot_push_dir=无法向此方向推动
+tip_blocked=前方被阻挡
 
 camp_none=无
 camp_officer=官员

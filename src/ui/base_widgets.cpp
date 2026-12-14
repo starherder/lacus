@@ -96,6 +96,11 @@ namespace ui
 
     void Label::draw()
     {
+        if (!visible())
+        {
+            return;
+        }
+
         if (_fontMetricsVersion != GuiManager::inst().metrics().version)
         {
             adjust();
@@ -184,6 +189,11 @@ namespace ui
 
     void TextBox::draw()
     {
+        if (!visible())
+        {
+            return;
+        }
+
         if (_fontMetricsVersion != GuiManager::inst().metrics().version)
         {
             adjust();

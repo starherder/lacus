@@ -80,6 +80,18 @@ namespace game
 			float_text.effect = floattxtJs.value("effect", "fx_float_text");
 		}
 
+		if (json.contains("camera"))
+		{
+			auto& cameraJs = json["camera"];
+			camera.move_speed = cameraJs.value("move_speed", 600.0f);
+		}
+
+		if (json.contains("tip"))
+		{
+			auto& tipJs = json["tip"];
+			tip.duration = tipJs.value("duration", 3000);
+		}
+
 		if (json.contains("pickup"))
 		{
 			auto& pickupJs = json["pickup"];

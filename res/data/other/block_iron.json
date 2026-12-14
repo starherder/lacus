@@ -1,0 +1,19 @@
+{
+	"id": "block_iron",
+	"type": "block",
+	"name": "铁箱",
+	"desc": "只有指定角色才能推动的铁箱",
+
+	"block": {
+		"push_dir": "1,1",
+		"push_role": "npc_1"
+	},
+
+	"display": {
+		"size": "64,64",
+		"font_file": "fonts/msyh.ttf",
+		"font_size": 20,
+		"#texture": "demo:terrain_black",
+		"ground_texture": "demo_chess:terrain_black"
+	}
+}

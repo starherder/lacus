@@ -3,7 +3,11 @@
         "name": "fx_cast_scale",
         "desc": "施法：先放大再回弹",
         "type": "group",
-        "order": "sequence",
+      "order": "sequence",
+      "events": [
+        { "on_launch": 150 },
+        { "on_finish" :  350 }
+      ],
         "effects": [
             {
                 "name": "fx_cast_scale_1",

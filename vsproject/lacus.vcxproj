@@ -296,6 +296,8 @@
     <ClCompile Include="..\src\utility\string_util.cpp" />
     <ClCompile Include="..\src\game\ui\form_obj_prop.cpp" />
     <ClCompile Include="..\src\effect\comp_effect.cpp" />
+    <ClCompile Include="..\src\game\ecs\system_social.cpp" />
+    <ClCompile Include="..\src\game\ecs\system_tip.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\ext\imgui\backends\imgui_impl_sdl3.h" />
@@ -469,6 +471,8 @@
     <ClInclude Include="..\src\utility\translator.h" />
     <ClInclude Include="..\src\utility\unsort_map.h" />
     <ClInclude Include="..\src\game\ui\form_obj_prop.h" />
+    <ClInclude Include="..\src\game\ecs\system_social.h" />
+    <ClInclude Include="..\src\game\ecs\system_tip.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\doc\dev_doc.md" />

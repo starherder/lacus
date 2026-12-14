@@ -56,6 +56,14 @@ namespace game
 			std::string entry = "lua/main.lua";
 		} script;
 
+		struct Camera {
+			float move_speed = 600.0f;    // 镜头跟随移动速度（像素/秒）
+		} camera;
+
+		struct Tip {
+			int duration = 3000;    // 提示显示时长（毫秒）
+		} tip;
+
 		int dying_ticks = 1000;
 
 		struct Pickup {

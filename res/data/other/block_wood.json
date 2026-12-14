@@ -1,0 +1,19 @@
+{
+	"id": "block_wood",
+	"type": "block",
+	"name": "木箱",
+	"desc": "可以推动的木箱",
+
+	"block": {
+		"push_dir": "0,0",
+		"move_speed": 150
+	},
+
+	"display": {
+		"size": "64,64",
+		"font_file": "fonts/msyh.ttf",
+		"font_size": 20,
+		"#texture": "demo:terrain_yellow",
+		"ground_texture": "demo_chess:terrain_yellow"
+	}
+}

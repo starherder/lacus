@@ -381,20 +381,24 @@ namespace game
 
 		auto& json = *jsonptr;
 
-		auto type = getNpcType(json.value("type", ""));
+		auto type = getObjectType(json.value("type", ""));
 		switch(type)
 		{
 			case ObjectType::Item:
 			{
 				return createObject(json);
 			}break;
-			case ObjectType::Npc:
+			case ObjectType::Role:
 			{
 				return createRole(json);
 			}break;
 			case ObjectType::Spawner:
 			{
 				return createSpawner(json);
+			}break;
+			case ObjectType::Block:
+			{
+				return createBlock(json);
 			}break;
 			default:
 			{
@@ -415,7 +419,7 @@ namespace game
 		_context->registry().emplace<CompNameId>(object, object, name, cfgid);
 
 		CompComm comm;
-		comm.type = getNpcType(json.value("type", ""));
+		comm.type = getObjectType(json.value("type", ""));
 		comm.desc = Trans(json.value("desc", ""));
 		comm.side = getCampSide(json.value("side", ""));
 		comm.profession = getRoleProfession(json.value("profession", ""));
@@ -429,7 +433,6 @@ namespace game
 			auto& display = json["display"];
 			auto& trans = _context->registry().get<CompTransform>(object);
 			trans.size = ToVec2(display.value("size", "64,64"));
-			trans.base_size = trans.size;
 
 			//Color bg; bg.fromHexString(display.value("groud_color", "0,0,0,0"));
 			//Color bd; bd.fromHexString(display.value("border_color", "0,0,0,0"));
@@ -506,6 +509,47 @@ namespace game
 		_context->registry().emplace<CompSpawner>(object, spawner);
 
 		return object;
+	}
+
+	entt::entity ObjectManager::createBlock(const nJson& json)
+	{
+		auto block = createObject(json);
+		if (block == entt::null)
+		{
+			return block;
+		}
+
+		CompBlock compBlock;
+		float moveSpeed = 150.0f;
+		if (json.contains("block"))
+		{
+			auto& blockJs = json["block"];
+
+			auto pushDir = ToVec2(blockJs.value("push_dir", "0,0"));
+			compBlock.push_dir = Vec2i{ (int)pushDir.x, (int)pushDir.y };
+			compBlock.push_role = blockJs.value("push_role", "");
+
+			auto profession = blockJs.value("push_profession", "");
+			if (!profession.empty())
+			{
+				compBlock.push_profession = (int)getRoleProfession(profession);
+			}
+
+			compBlock.push_level = blockJs.value("push_level", 0);
+
+			moveSpeed = blockJs.value("move_speed", 150.0f);
+		}
+
+		_context->registry().emplace<CompBlock>(block, compBlock);
+
+		// 箱子走移动模块，需要移动配置与逐步移动组件
+		CompMoveCfg move;
+		move.speed = moveSpeed;
+		move.swim_speed = moveSpeed;
+		_context->registry().emplace<CompMoveCfg>(block, move);
+		_context->registry().emplace<CompStepMotion>(block, CompStepMotion{});
+
+		return block;
 	}
 
 	entt::entity ObjectManager::createRole(const nJson& json)
@@ -691,7 +735,6 @@ namespace game
 
 			auto& trans = _context->registry().get<CompTransform>(buff);
 			trans.size = ToVec2(display.value("size", "16,16"));
-			trans.base_size = trans.size;
 
 			//Color bg; bg.fromHexString(display.value("groud_color", "0,0,0,0"));
 			//Color bd; bd.fromHexString(display.value("border_color", "0,0,0,0"));
@@ -969,7 +1012,6 @@ namespace game
 		CompTransform compTrans;
 		compTrans.position = target;
 		compTrans.size = Vec2{ range, range };
-		compTrans.base_size = compTrans.size;
 		_context->registry().emplace<CompTransform>(trap, compTrans);
 
 		CompMarkDisplay compDisplay;
@@ -1133,7 +1175,7 @@ namespace game
 		props["cfgid"] = getString("id");
 		props["name"] = Trans(getString("name"));
 		props["desc"] = Trans(getString("desc"));
-		props["type"] = (int)getNpcType(getString("type"));
+		props["type"] = (int)getObjectType(getString("type"));
 		props["side"] = (int)getCampSide(getString("side"));
 		props["profession"] = getString("profession");
 

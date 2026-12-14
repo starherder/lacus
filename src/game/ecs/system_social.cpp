@@ -26,7 +26,7 @@ namespace game
 
         auto bribe = _context.registry().try_get<CompBribe>(e.actor);
         auto comm = _context.registry().try_get<CompComm>(e.actor);
-        if (!bribe || !comm || comm->type != ObjectType::Npc)
+        if (!bribe || !comm || comm->type != ObjectType::Role)
         {
             return;
         }

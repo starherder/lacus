@@ -326,7 +326,7 @@ namespace game
         }
 
         auto comm = _context.registry().try_get<CompComm>(entity);
-        return comm && (comm->type == ObjectType::Npc || comm->type == ObjectType::Item);
+        return comm && (comm->type == ObjectType::Role || comm->type == ObjectType::Item);
     }
 
     bool GamePlayAutoChess::canControlEntity(entt::entity entity)
@@ -337,7 +337,7 @@ namespace game
         }
 
         auto comm = _context.registry().try_get<CompComm>(entity);
-        return comm && comm->type == ObjectType::Npc && comm->side == CampSide::Gangster;
+        return comm && comm->type == ObjectType::Role && comm->side == CampSide::Gangster;
     }
 
 }

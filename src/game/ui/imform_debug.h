@@ -78,6 +78,11 @@ namespace game
         bool _showDialogWindow = false;
         bool _showEffectWindow = false;
 
+        // 特效列表选择与缓存
+        int _selectEffectIndex = 0;
+        std::vector<std::string> _effectNames;
+        std::vector<const char*> _effectNamePtrs;
+
         Vec2 _windowPos, _windowSize;
 
         std::vector<const char*> _particleNames;

@@ -1,4 +1,4 @@
-﻿#include "group_widgets.h"
+#include "group_widgets.h"
 #include "base_widgets.h"
 
 #include "gui_manager.h"
@@ -108,6 +108,11 @@ namespace ui
 
         for(auto& ptr : _children) 
         {
+            if (!ptr->visible())
+            {
+                continue;
+            }
+
             ptr->draw();
         }
 

@@ -248,10 +248,114 @@ namespace game
         resetState();
         _loop = json.value("loop", false);
         _destroyOwnerOnFinish = json.value("destroy_owner_on_finish", false);
+
+        // 解析事件：[ { "on_launch": 150 }, { "on_finish": 350 } ]
+        _events.clear();
+        auto eventsIt = json.find("events");
+        if (eventsIt != json.end() && eventsIt->is_array())
+        {
+            for (const auto& item : *eventsIt)
+            {
+                if (!item.is_object())
+                {
+                    continue;
+                }
+
+                for (auto it = item.begin(); it != item.end(); ++it)
+                {
+                    if (it.value().is_number())
+                    {
+                        _events.emplace_back(it.key(), it.value().get<int>());
+                    }
+                }
+            }
+        }
+
+        _eventTriggered.assign(_events.size(), false);
+        _elapsedMs = 0.0f;
     }
 
-    void IEffect::applyInitialState()
+    void IEffect::addEventHandler(const std::string& event, EventHandler func)
     {
+        if (!func)
+        {
+            return;
+        }
+
+        _eventHandlers[event].push_back(std::move(func));
+}
+
+    void IEffect::tickEvents(float seconds)
+    {
+        if (_finished || !_started || _events.empty())
+        {
+            return;
+        }
+
+        _elapsedMs += seconds * 1000.0f;
+
+        for (size_t i = 0; i < _events.size(); ++i)
+        {
+            if (_eventTriggered[i] || _elapsedMs < (float)_events[i].second)
+            {
+                continue;
+            }
+
+            _eventTriggered[i] = true;
+
+            auto handlerIt = _eventHandlers.find(_events[i].first);
+            if (handlerIt == _eventHandlers.end())
+            {
+                continue;
+            }
+
+            for (auto& handler : handlerIt->second)
+            {
+                if (handler)
+                {
+                    handler(_events[i].first, _events[i].second);
+                }
+            }
+        }
+    }
+
+    void IEffect::init()
+    {
+    }
+
+    void IEffect::start()
+    {
+        _started = false;
+        _finished = false;
+        _elapsedMs = 0.0f;
+        _eventTriggered.assign(_events.size(), false);
+
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->start();
+            }
+        }
+    }
+
+    void IEffect::stop()
+    {
+        onStop();
+
+        _started = false;
+        _finished = true;
+    }
+
+    void IEffect::finish()
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        onStop();
+        _finished = true;
     }
 
     void IEffect::resetState()
@@ -319,7 +423,7 @@ namespace game
         }
     }
 
-    void EffectGroup::applyInitialState()
+    void EffectGroup::init()
     {
         if (_subEffects.empty())
         {
@@ -330,7 +434,7 @@ namespace game
         {
             if (_subEffects[_subIndex])
             {
-                _subEffects[_subIndex]->applyInitialState();
+                _subEffects[_subIndex]->init();
             }
             return;
         }
@@ -339,7 +443,26 @@ namespace game
         {
             if (sub)
             {
-                sub->applyInitialState();
+                sub->init();
+            }
+        }
+    }
+
+    void EffectGroup::start()
+    {
+        _subIndex = 0;
+        _elapsed = 0.0f;
+
+        IEffect::start();
+    }
+
+    void EffectGroup::onStop()
+    {
+        for (auto& sub : _subEffects)
+        {
+            if (sub)
+            {
+                sub->stop();
             }
         }
     }
@@ -370,12 +493,12 @@ namespace game
         while (_subIndex < _subEffects.size())
         {
             auto& sub = _subEffects[_subIndex];
-            if (sub && !sub->done())
+            if (sub && !sub->isFinished())
             {
                 sub->update(seconds);
             }
 
-            if (sub && !sub->done())
+            if (sub && !sub->isFinished())
             {
                 return;
             }
@@ -391,14 +514,14 @@ namespace game
         bool allDone = true;
         for (auto& sub : _subEffects)
         {
-            if (!sub || sub->done())
+            if (!sub || sub->isFinished())
             {
                 continue;
             }
 
             sub->update(seconds);
 
-            if (!sub->done())
+            if (!sub->isFinished())
             {
                 allDone = false;
             }
@@ -504,12 +627,12 @@ namespace game
         // 粒子自然播完，或到达配置的持续时间
         if (_particle && !_particle->isPlaying())
         {
-            _finished = true;
+            finish();
         }
 
         if (_during > 0 && _elapsed >= (float)_during)
         {
-            _finished = true;
+            finish();
         }
 
         if (_finished && _particle)
@@ -526,6 +649,31 @@ namespace game
 
             _particle.reset();
         }
+    }
+
+    void EffectParticle::onStop()
+    {
+        if (!_particle)
+        {
+            return;
+        }
+
+        _particle->stop();
+
+        if (context())
+        {
+            auto& registry = context()->registry();
+            if (auto* compParticle = registry.try_get<CompBindParticle>(_ownerEntity))
+            {
+                if (compParticle->particle.get() == _particle.get())
+                {
+                    compParticle->particle.reset();
+                }
+            }
+        }
+
+        _particle.reset();
+        _finished = true;
     }
 
     // ------------------------------------------------------------------
@@ -583,7 +731,9 @@ namespace game
             disp.color = _color;
             disp.during = _during;
             disp.thickness = _thickness;
-            context()->painter().makeLightningData(disp.data, targetTrans->position, ownerTrans->position, _displace);
+            context()->painter().makeLightningData(disp.data, ownerTrans->position, targetTrans->position, _displace);
+            disp.source = _ownerEntity;
+            disp.begin = ownerTrans->position;
             registry.emplace<CompLightningDisplay>(_displayEntity, disp);
         }
 
@@ -602,9 +752,14 @@ namespace game
 
         if (_elapsed >= (float)_during)
         {
-            destroyDisplay();
-            _finished = true;
+            finish();
         }
+    }
+
+    void EffectLightning::onStop()
+    {
+        destroyDisplay();
+        _finished = true;
     }
 
     void EffectLightning::destroyDisplay()
@@ -654,9 +809,10 @@ namespace game
         if (!_started)
         {
             _started = true;
-            _startPos = trans->position;
+            _applied = { 0.0f, 0.0f };
 
             Vec2 delta = _delta;
+
             if (_targetEntity != entt::null && context()->registry().valid(_targetEntity))
             {
                 if (auto* targetTrans = context()->registry().try_get<CompTransform>(_targetEntity))
@@ -682,17 +838,44 @@ namespace game
         _tween.step((int)(seconds * 1000.0f));
 
         auto [dx, dy] = _tween.peek();
-        trans->position = _startPos + Vec2{ dx, dy };
+        const Vec2 target = { dx, dy };
+
+        // 增量叠加：只加本特效相对上一帧的增量，多个 motion 可以共存且与更新顺序无关
+        // 逻辑坐标留给移动/寻路系统，这里只改视觉偏移
+        trans->visual_offset += target - _applied;
+        _applied = target;
 
         if (_tween.progress() >= 1.0f)
         {
+            // 把自己加过的量减回去，避免留下残余位移
+            trans->visual_offset -= _applied;
+            _applied = { 0.0f, 0.0f };
+
             if (_loop)
             {
                 _started = false;
             }
             else
             {
-                _finished = true;
+                finish();
+            }
+        }
+    }
+
+    void EffectMotion::onStop()
+    {
+        if (!_started || _finished)
+        {
+            return;
+        }
+
+        // 提前移除时把自己加过的视觉偏移减回去
+        if (context())
+        {
+            if (auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity))
+            {
+                trans->visual_offset -= _applied;
+                _applied = { 0.0f, 0.0f };
             }
         }
     }
@@ -710,7 +893,20 @@ namespace game
         _ease = json.value("tween", std::string());
     }
 
-    void EffectScale::applyInitialState()
+    void EffectScale::start()
+    {
+        if (context())
+        {
+            if (auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity))
+            {
+                _origin = trans->scale;
+            }
+        }
+
+        IEffect::start();
+    }
+
+    void EffectScale::onStop()
     {
         if (!context())
         {
@@ -720,7 +916,7 @@ namespace game
         auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
         if (trans)
         {
-            trans->scale = _from;
+            trans->scale = _origin;
         }
     }
 
@@ -766,7 +962,7 @@ namespace game
             }
             else
             {
-                _finished = true;
+                finish();
             }
         }
     }
@@ -778,6 +974,34 @@ namespace game
     EffectRotate::~EffectRotate()
     {
         if (!_reset || !context())
+        {
+            return;
+        }
+
+        auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity);
+        if (trans)
+        {
+            trans->rotation.x = _origin;
+        }
+    }
+
+    void EffectRotate::start()
+    {
+        if (context())
+        {
+            if (auto* trans = context()->registry().try_get<CompTransform>(_ownerEntity))
+            {
+                _origin = trans->rotation.x;
+                _hasOrigin = true;
+            }
+        }
+
+        IEffect::start();
+    }
+
+    void EffectRotate::onStop()
+    {
+        if (!context() || !_hasOrigin)
         {
             return;
         }
@@ -851,7 +1075,7 @@ namespace game
             }
             else
             {
-                _finished = true;
+                finish();
             }
         }
     }
@@ -869,6 +1093,35 @@ namespace game
         _alpha = std::clamp(json.value("alpha", 255), 0, 255);
         _elapsed = 0.0f;
         _intervalElapsed = (float)_interval;
+    }
+
+    void EffectRandomColor::start()
+    {
+        if (context())
+        {
+            if (auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity))
+            {
+                _originColor = tint->color;
+                _originOverride = tint->override_color;
+            }
+        }
+
+        IEffect::start();
+    }
+
+    void EffectRandomColor::onStop()
+    {
+        if (!context())
+        {
+            return;
+        }
+
+        auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity);
+        if (tint)
+        {
+            tint->color = _originColor;
+            tint->override_color = _originOverride;
+        }
     }
 
     void EffectRandomColor::update(float seconds)
@@ -904,7 +1157,7 @@ namespace game
             }
             else
             {
-                _finished = true;
+                finish();
             }
         }
     }
@@ -919,6 +1172,35 @@ namespace game
         _to = toColor(valueOf(json));
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
+    }
+
+    void EffectColor::start()
+    {
+        if (context())
+        {
+            if (auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity))
+            {
+                _originColor = tint->color;
+                _originOverride = tint->override_color;
+            }
+        }
+
+        IEffect::start();
+    }
+
+    void EffectColor::onStop()
+    {
+        if (!context())
+        {
+            return;
+        }
+
+        auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity);
+        if (tint)
+        {
+            tint->color = _originColor;
+            tint->override_color = _originOverride;
+        }
     }
 
     void EffectColor::update(float seconds)
@@ -965,7 +1247,7 @@ namespace game
             }
             else
             {
-                _finished = true;
+                finish();
             }
         }
     }
@@ -984,6 +1266,33 @@ namespace game
 
         _during = std::max(1, json.value("during", 500));
         _ease = json.value("tween", std::string());
+    }
+
+    void EffectAlpha::start()
+    {
+        if (context())
+        {
+            if (auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity))
+            {
+                _originAlpha = tint->alpha_mul;
+            }
+        }
+
+        IEffect::start();
+    }
+
+    void EffectAlpha::onStop()
+    {
+        if (!context())
+        {
+            return;
+        }
+
+        auto* tint = context()->registry().try_get<CompEffectTint>(_ownerEntity);
+        if (tint)
+        {
+            tint->alpha_mul = _originAlpha;
+        }
     }
 
     void EffectAlpha::update(float seconds)
@@ -1025,7 +1334,7 @@ namespace game
             }
             else
             {
-                _finished = true;
+                finish();
             }
         }
     }

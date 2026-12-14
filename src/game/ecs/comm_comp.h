@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "entt/entt.hpp"
 #include "engine/wrapper.h"
@@ -22,7 +22,8 @@ namespace game
 
     enum class ObjectType {
         Item,
-        Npc,
+        Role,
+        Block,
         Spawner,
         StartPoint,
 
@@ -142,11 +143,23 @@ namespace game
         RoleProfession profession;
     };
 
+    // 可推动的箱子：满足条件的角色从指定方向推动
+    struct CompBlock
+    {
+        // 推动方向：某分量为 0 表示该轴正负方向都可以推动，非 0 表示只允许该方向
+        // 如 {1,0}: 向右；{1,1}: 向右或向下；{0,0}: 任意方向
+        Vec2i push_dir = { 0, 0 };
+
+        // 推动条件，未配置则忽略
+        std::string push_role;       // 角色 cfgid
+        int push_profession = -1;    // 角色职业（RoleProfession），-1 忽略
+        int push_level = 0;          // 角色最低等级，<=0 忽略
+    };
+
     struct CompTransform
     {
         Vec2 position = { 0.0f, 0.0f };
         Vec2 size = { 0.0f, 0.0f };
-        Vec2 base_size = { 0.0f, 0.0f };
         Vec2 visual_offset = { 0.0f, 0.0f };
         Vec2 rotation = { 0.0f, 0.0f };
         Vec2 scale = { 1.0f, 1.0f };
@@ -338,10 +351,11 @@ namespace game
         Vec2i dir;
     };
 
-    inline ObjectType getNpcType(const std::string& npctype) 
+    inline ObjectType getObjectType(const std::string& npctype) 
     {
         if (npctype == "item") return ObjectType::Item;
-        if (npctype == "npc") return ObjectType::Npc;
+        if (npctype == "npc") return ObjectType::Role;
+        if (npctype == "block") return ObjectType::Block;
         if (npctype == "spawner") return ObjectType::Spawner;
         if (npctype == "StartPoint" || npctype == "starter") return ObjectType::StartPoint;
         if (npctype == "other") return ObjectType::Other;

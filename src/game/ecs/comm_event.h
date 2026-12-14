@@ -229,4 +229,15 @@ namespace game
 		std::string name;
 		entt::entity actor;
 	};
+
+	// 系统提示（显示在 FormMain 的 txt_system_tip 上）
+	struct EvtSystemTip {
+		std::string tip;
+	};
+
+	// 技能特效事件（由特效在配置的时间点触发，如 on_launch / on_finish）
+	struct EvtSkillEffectEvent {
+		entt::entity skill;
+		std::string event;
+	};
 }

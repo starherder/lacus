@@ -281,7 +281,7 @@ namespace game
                 }
 
                 auto pCompComm = _context.registry().try_get<CompComm>(target);
-                if (pCompComm && pCompComm->type == ObjectType::Npc && pCompComm->side != pComm->side)
+                if (pCompComm && pCompComm->type == ObjectType::Role && pCompComm->side != pComm->side)
                 {
                     candidates.push_back({ skill_id, target });
                     break;

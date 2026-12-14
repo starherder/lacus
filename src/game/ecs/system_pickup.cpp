@@ -118,7 +118,7 @@ namespace game
     {
         auto pActorComm = _context.registry().try_get<CompComm>(actor);
         auto pObjComm = _context.registry().try_get<CompComm>(obj);
-        if(!pActorComm || pActorComm->type !=ObjectType::Npc || !pObjComm || pObjComm->type != ObjectType::Item)
+        if(!pActorComm || pActorComm->type !=ObjectType::Role || !pObjComm || pObjComm->type != ObjectType::Item)
         {
             return;
         }

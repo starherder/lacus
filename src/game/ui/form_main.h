@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "game/ui/form_logic_base.h"
 
@@ -15,6 +15,9 @@ namespace game {
     public:
         FormMain(const std::string& name, GameContext& context);
         ~FormMain();
+
+        // 系统提示文本控件（由 TipSystem 控制显示/隐藏）
+        ui::Label* systemTipLabel() const { return _lblSystemTip; }
 
     private:
         void onSizeChanged() override;
@@ -53,6 +56,8 @@ namespace game {
         ui::Button* _btnConfig = nullptr;
         ui::Button* _btnBag = nullptr;
         ui::Button* _btnBribe = nullptr;
+
+        ui::Label* _lblSystemTip = nullptr;
 
         ui::Group* _hlayTools = nullptr;
         ui::Group* _hlayObjDetail = nullptr;

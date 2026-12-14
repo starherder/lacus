@@ -75,6 +75,7 @@ namespace game
 		entt::entity createObject(const nJson& value);
 		entt::entity createRole(const nJson& json);
 		entt::entity createSpawner(const nJson& json);
+		entt::entity createBlock(const nJson& json);
 
 		std::optional<utility::Var> jsonToVar(const nlohmann::json& value);
 

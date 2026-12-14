@@ -131,6 +131,25 @@ namespace game
 
     void GameCamera::onUpdate(float deltaTime)
     {
+        if (_moveToActive)
+        {
+            const Vec2 current = getPos();
+            const Vec2 diff = _moveToTarget - current;
+            const float distance = glm::length(diff);
+            const float step = _moveSpeed * deltaTime;
+
+            if (distance <= step || distance < 1e-4f)
+            {
+                setPos(_moveToTarget);
+                _moveToActive = false;
+            }
+            else
+            {
+                setPos(current + diff / distance * step);
+            }
+            return;
+        }
+
         if (_vec.length() < 1e-8)
         {
             return;
@@ -139,8 +158,17 @@ namespace game
         move(_vec * deltaTime);
     }
 
+    void GameCamera::MoveTo(const Vec2& target)
+    {
+        _moveToTarget = target;
+        _moveToActive = true;
+    }
+
     void GameCamera::moveCamera(const Vec2& dir)
     {
+        // 手动移动时取消跟随
+        _moveToActive = false;
+
         _vec += dir;
         _vec = SafeNormal(_vec);
         _vec *= _speed;

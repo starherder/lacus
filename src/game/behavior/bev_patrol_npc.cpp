@@ -459,7 +459,7 @@ namespace game {
 					}
 
 					auto pCompComm = _context->registry().try_get<CompComm>(target);
-					if (pCompComm && pCompComm->type == ObjectType::Npc && pCompComm->side != pNpcComm->side) 
+					if (pCompComm && pCompComm->type == ObjectType::Role && pCompComm->side != pNpcComm->side) 
 					{
 						_context->dispatcher().trigger(EvtMotionSwitchState{ _actor, MotionState::Paused });
 						_context->dispatcher().trigger(EvtCastSkillToObject{ _actor, target, skill_id });
@@ -504,7 +504,7 @@ namespace game {
 				}
 
 				auto targetComm = context.registry().try_get<CompComm>(target);
-				if (targetComm && targetComm->type == ObjectType::Npc && targetComm->side != actorComm->side)
+				if (targetComm && targetComm->type == ObjectType::Role && targetComm->side != actorComm->side)
 				{
 					return target;
 				}
@@ -520,7 +520,7 @@ namespace game {
 				return false;
 			}
 
-			auto entityInGrid = context.scene().getOneObjectInGrid(grid, ObjectType::Npc);
+			auto entityInGrid = context.scene().getOneObjectInGrid(grid, ObjectType::Role);
 			return !context.registry().valid(entityInGrid) || entityInGrid == actor;
 		}
 

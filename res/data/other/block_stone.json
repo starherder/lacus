@@ -1,0 +1,19 @@
+{
+	"id": "block_stone",
+	"type": "block",
+	"name": "石箱",
+	"desc": "不能向右推动、且需要等级的石箱",
+
+	"block": {
+		"push_dir": "-1,0",
+		"push_level": 5
+	},
+
+	"display": {
+		"size": "64,64",
+		"font_file": "fonts/msyh.ttf",
+		"font_size": 20,
+		"#texture": "demo:terrain_brick",
+		"ground_texture": "demo_chess:terrain_brick"
+	}
+}

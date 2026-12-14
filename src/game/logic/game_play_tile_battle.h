@@ -26,9 +26,16 @@ namespace game
 		TurnState getTurn() { return _turnType; }
 
 		void update(float deltaTime) override;
+
+		void reset() override;
 		void draw() override;
 		
 		std::set<entt::entity> getSelectEntities() override { return _selectEntities; }
+
+		entt::entity getSelectEntity() override
+		{
+			return _selectEntities.empty() ? entt::null : *_selectEntities.begin();
+		}
 
 	public:
 		bool isMoveStage() override;

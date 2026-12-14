@@ -140,13 +140,24 @@ namespace game
 			return false;
 		}
 
+		effect->setName(effect_name);
 		effect->setContext(_context);
 		effect->setTarget(target);
-		effect->fromJson(it->second);
-		effect->applyInitialState();
+		effect->load(it->second);
+		effect->start();
 
 		auto& compEffect = registry.get_or_emplace<CompEffect>(ent);
-		compEffect.effects.emplace_back(effect_name, std::move(effect));
+
+		// 同一实体上已有特效先强制结束，回到初值，避免和新特效互相影响
+		for (auto& existing : compEffect.effects)
+		{
+			if (existing)
+			{
+				existing->stop();
+			}
+		}
+
+		compEffect.effects.push_back(std::move(effect));
 
 		return true;
 	}
@@ -170,10 +181,19 @@ namespace game
 			return;
 		}
 
-		auto it = std::remove_if(compEffect->effects.begin(), compEffect->effects.end(),
-			[&effect_name](const EffectInstance& instance)
+		// 强制结束要移除的特效，回滚它们改过的状态
+		for (auto& effect : compEffect->effects)
+		{
+			if (effect && effect->name() == effect_name)
 			{
-				return instance.name == effect_name;
+				effect->stop();
+			}
+		}
+
+		auto it = std::remove_if(compEffect->effects.begin(), compEffect->effects.end(),
+			[&effect_name](const std::shared_ptr<IEffect>& effect)
+			{
+				return !effect || effect->name() == effect_name;
 			});
 		compEffect->effects.erase(it, compEffect->effects.end());
 

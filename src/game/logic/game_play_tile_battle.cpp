@@ -21,6 +21,17 @@ namespace game
 		context.eventDispatcher().onKeyDown.connect(this, &GamePlayTileBattle::onKeyDown, -1);
 		context.eventDispatcher().onKeyUp.connect(this, &GamePlayTileBattle::onKeyUp, -1);
 	}
+
+	void GamePlayTileBattle::reset()
+	{
+		_turnType = TurnState::Moving;
+		_isDragSelecting = false;
+		_selectRect = Rect{};
+		_selectEntities.clear();
+		_ctrlPressed = false;
+		_movableEntities.clear();
+		_pendingEntities.clear();
+	}
 	
 	void GamePlayTileBattle::onKeyDown(KeyCode key)
 	{
@@ -190,7 +201,7 @@ namespace game
 			}
 
 			auto pComm = context().registry().try_get<CompComm>(obj);
-			if (!pComm || pComm->type != ObjectType::Npc)
+			if (!pComm || pComm->type != ObjectType::Role)
 			{
 				continue;
 			}
@@ -285,7 +296,7 @@ namespace game
 		for (auto& entity : _movableEntities)
 		{
 			const auto& compComm = context().registry().get<CompComm>(entity);
-			if (compComm.type == ObjectType::Npc &&
+			if (compComm.type == ObjectType::Role &&
 				compComm.side == CampSide::Gangster &&
 				compComm.rank == RoleRank::Chief)
 			{
@@ -312,8 +323,16 @@ namespace game
 		Rect newViewRect = {viewRect.pos() + Vec2(dir)*context().scene().tileSize(), viewRect.size()};
 		bool cameraInScene = sceneRect.contains(newViewRect);
 		
+		// 沿移动方向越过/到达中央格就保持跟随
+		const bool inCenterX = (dir.x > 0) ? (leaderGrid.x >= centerGrid.x)
+			: (dir.x < 0) ? (leaderGrid.x <= centerGrid.x)
+			: false;
+		const bool inCenterY = (dir.y > 0) ? (leaderGrid.y >= centerGrid.y)
+			: (dir.y < 0) ? (leaderGrid.y <= centerGrid.y)
+			: false;
+
 		// leader at horizonal center
-		if (cameraInScene && leaderGrid.x == centerGrid.x && dir.x != 0)
+		if (cameraInScene && inCenterX && dir.x != 0)
 		{
 			CompCameraFollow compCamFollow{dir};
 			context().registry().emplace_or_replace<CompCameraFollow>(leader, compCamFollow);
@@ -326,7 +345,7 @@ namespace game
 		}
 		
 		// leader at vertical center
-		if (cameraInScene && leaderGrid.y == centerGrid.y && dir.y != 0)
+		if (cameraInScene && inCenterY && dir.y != 0)
 		{
 			CompCameraFollow compCamFollow{dir};
 			context().registry().emplace_or_replace<CompCameraFollow>(leader, compCamFollow);
@@ -467,7 +486,7 @@ namespace game
 		}
 
 		auto comm = context().registry().try_get<CompComm>(entity);
-		return comm && (comm->type == ObjectType::Npc || comm->type == ObjectType::Item);
+		return comm && (comm->type == ObjectType::Role || comm->type == ObjectType::Item);
 	}
 
 	bool GamePlayTileBattle::canControlEntity(entt::entity entity)
@@ -478,7 +497,7 @@ namespace game
 		}
 
 		auto comm = context().registry().try_get<CompComm>(entity);
-		return comm && comm->type == ObjectType::Npc && comm->side == CampSide::Gangster;
+		return comm && comm->type == ObjectType::Role && comm->side == CampSide::Gangster;
 	}
 
 	bool GamePlayTileBattle::isSelectedEntity(entt::entity entity) const
@@ -571,7 +590,7 @@ namespace game
 		for (auto& actor : entviews)
 		{
 			auto& comm = entviews.get<CompComm>(actor);
-			if (comm.type == ObjectType::Npc && comm.side == CampSide::Gangster && comm.rank == RoleRank::Chief)
+			if (comm.type == ObjectType::Role && comm.side == CampSide::Gangster && comm.rank == RoleRank::Chief)
 			{
 				return true;
 			}
@@ -657,7 +676,7 @@ namespace game
 	void GamePlayTileBattle::onActorCreate(entt::entity actor)
 	{
 		auto compComm = context().registry().try_get<CompComm>(actor);
-		if(compComm && compComm->type == ObjectType::Npc)
+		if(compComm && compComm->type == ObjectType::Role)
 		{
 			if (compComm->side == CampSide::Gangster && context().registry().all_of<CompBehavior>(actor))
 			{
@@ -700,7 +719,7 @@ namespace game
 		auto& turn = context().registry().get<CompGameTurn>(actor);
 		turn.turnState = TurnState::Fighting;
 
-		context().registry().remove<CompCameraFollow>(actor);
+		// 跟随组件不在这里移除，由 moveCameraFollowLeader 在头领离开条件时移除
 	}
 
 	void GamePlayTileBattle::onMotionUpdate()

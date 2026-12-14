@@ -149,6 +149,10 @@ namespace game
 		Color color = { 200, 200, 255, 200 };
 		float thickness = 3.0f;
 		int during = 500;
+
+		// 生成闪电时的源实体与源位置，绘制时按源当前位置平移，让闪电跟随施法者
+		entt::entity source = entt::null;
+		Vec2 begin = { 0.0f, 0.0f };
 	};
 
 	struct CompSprint

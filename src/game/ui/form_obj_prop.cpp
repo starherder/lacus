@@ -61,7 +61,8 @@ namespace
         switch (type)
         {
         case ObjectType::Item:       return "obj_type_item";
-        case ObjectType::Npc:        return "obj_type_npc";
+        case ObjectType::Role:        return "obj_type_npc";
+        case ObjectType::Block:      return "obj_type_block";
         case ObjectType::Spawner:    return "obj_type_spawner";
         case ObjectType::StartPoint: return "obj_type_start";
         default:                     return "obj_type_other";

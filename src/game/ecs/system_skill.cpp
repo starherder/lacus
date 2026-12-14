@@ -199,6 +199,7 @@ namespace game
 		{
 			_context.dispatcher().trigger(EvtCreateEffect{ pEffects->cast, e.source, e.target });
 		}
+
 		skillTween.tween.onPoint([e, this](auto& t, float x, float y) {
 				if (_context.registry().valid(e.source) == false || t.isFinished()) {
 					return true;
@@ -379,7 +380,7 @@ namespace game
 											}
 
 											auto pObjComm = _context.registry().try_get<CompComm>(obj);
-											if (pObjComm && pObjComm->type == ObjectType::Npc && pObjComm->side != pSrcComm->side)
+											if (pObjComm && pObjComm->type == ObjectType::Role && pObjComm->side != pSrcComm->side)
 											{
 												_context.dispatcher().trigger(EvtRoleOnAttack{ srcid, obj, skill });
 												pSrcSprint->passed_targets.insert(obj);
@@ -423,7 +424,7 @@ namespace game
 			}
 
 			auto objComm = _context.registry().try_get<CompComm>(obj);
-			if(!objComm || objComm->type != ObjectType::Npc || objComm->side == srcComm.side)
+			if(!objComm || objComm->type != ObjectType::Role || objComm->side == srcComm.side)
 			{
 				continue;
 			}
@@ -685,7 +686,6 @@ namespace game
 		auto& compTrans = _context.registry().get<CompTransform>(projectile);
 		compTrans.position = source;
 		compTrans.size = {10, 10};
-		compTrans.base_size = compTrans.size;
 		compTrans.rotation = {0, 0};
 		compTrans.scale = { 1, 1 };
 
@@ -838,7 +838,7 @@ namespace game
 			return false;
 		}
 
-		if (pTarComm->type != ObjectType::Npc || pTarComm->side == pSrcComm->side)
+		if (pTarComm->type != ObjectType::Role || pTarComm->side == pSrcComm->side)
 		{
 			return false;
 		}
@@ -903,7 +903,7 @@ namespace game
 			}
 
 			auto pCompDstComm = _context.registry().try_get<CompComm>(obj);
-			if (pCompDstComm && pCompDstComm->type == ObjectType::Npc && pCompDstComm->side != compSrcComm.side)
+			if (pCompDstComm && pCompDstComm->type == ObjectType::Role && pCompDstComm->side != compSrcComm.side)
 			{
 				_context.dispatcher().trigger(EvtRoleOnAttack{ e.source, obj, e.skill });
 				if (e.hit_targets)
@@ -929,7 +929,7 @@ namespace game
 
 		auto& compSrcComm = _context.registry().get<CompComm>(e.source);
 		auto& compDstComm = _context.registry().get<CompComm>(e.target);
-		if (compDstComm.type == ObjectType::Npc && compDstComm.side != compSrcComm.side)
+		if (compDstComm.type == ObjectType::Role && compDstComm.side != compSrcComm.side)
 		{
 			_context.dispatcher().trigger(EvtRoleOnAttack{ e.source, e.target, e.skill });
 		}

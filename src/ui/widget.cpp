@@ -1,4 +1,4 @@
-﻿#include "widget.h"
+#include "widget.h"
 #include "gui_manager.h"
 
 #include <algorithm>
@@ -260,6 +260,11 @@ void Widget::update(float delta)
 
 void Widget::draw()
 {
+    if (!visible())
+    {
+        return;
+    }
+
     auto& state = status();
     auto& painter = GuiManager::inst().painter();
     auto& gui = GuiManager::inst();

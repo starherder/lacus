@@ -547,6 +547,12 @@
     <ClCompile Include="..\src\effect\comp_effect.cpp">
       <Filter>game\effect</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\game\ecs\system_social.cpp">
+      <Filter>game\ecs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\game\ecs\system_tip.cpp">
+      <Filter>game\ecs</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\ext\imgui\backends\imgui_impl_sdl3.h">
@@ -1061,6 +1067,12 @@
     </ClInclude>
     <ClInclude Include="..\src\game\ui\form_obj_prop.h">
       <Filter>game\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\game\ecs\system_social.h">
+      <Filter>game\ecs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\game\ecs\system_tip.h">
+      <Filter>game\ecs</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

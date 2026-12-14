@@ -23,6 +23,12 @@ public:
 
     void setMoveByKey(bool moveByKey) { _moveByKey = moveByKey; }
 
+    // 平滑移动到目标位置（用于镜头跟随），每帧向目标逼近
+    void MoveTo(const Vec2& target);
+
+    // 镜头跟随移动速度（像素/秒）
+    void setMoveSpeed(float speed) { _moveSpeed = speed; }
+
 private:
     void onKeyDown(KeyCode keyCode);
 
@@ -54,6 +60,11 @@ private:
 
     float _speed = 200.0f;
     Vec2 _vec = {0.0f, 0.0f};
+
+    // 平滑移动目标
+    Vec2 _moveToTarget = { 0.0f, 0.0f };
+    bool _moveToActive = false;
+    float _moveSpeed = 600.0f;
 };
 
 

@@ -29,6 +29,8 @@ namespace game
 {
 	GameLogic::GameLogic(GameContext& context):_context(context)
 	{
+		_context.setGameConfig(&_gameConfig);
+
 		_scene = std::make_unique<GameScene>(_context);
         _scene->on_load_progress.connect(this, &GameLogic::onSceneLoadProgress);
         _scene->on_hover_object.connect(this, &GameLogic::onSceneObjectHover);
@@ -36,7 +38,6 @@ namespace game
 
 		_context.setScene(_scene.get());
 		_context.setGameLogic(this);
-		_context.setGameConfig(&_gameConfig);
         _context.setGameScript(&_gameScript);
 	    _context.setSceneConfig(&_sceneConfig);
 		_context.setLogicConfig(&_logicConfig);
@@ -98,6 +99,9 @@ namespace game
         {
             LogError("load game config: {} failed.", gamecfg.string());
         }
+
+        // 配置加载完成后再应用到相机
+        _scene->camera().setMoveSpeed(_gameConfig.camera.move_speed);
 
         auto emotioncfg = _context.resPath() / "data/emotion/emotions.json";
         res = _logicConfig.loadEmotion(emotioncfg);
@@ -418,7 +422,7 @@ namespace game
     {
         /*
         auto comm = _context.registry().try_get<CompComm>(obj);
-        if (comm && comm->type == ObjectType::Npc)
+        if (comm && comm->type == ObjectType::Role)
         {
             auto form = ui::GuiManager::inst().getForm<FormChessTip>("form_chess_tip");
             if (form)
@@ -434,7 +438,7 @@ namespace game
     {
         /*
         auto comm = _context.registry().try_get<CompComm>(obj);
-        if (comm && comm->type == ObjectType::Npc)
+        if (comm && comm->type == ObjectType::Role)
         {
             auto form = ui::GuiManager::inst().getForm<FormChessTip>("form_chess_tip");
             if (form)

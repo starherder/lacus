@@ -12,16 +12,16 @@ DeclareEcsSystem(RenderSystem, EcsPriority::Middle);
 
 Color RenderSystem::getBorderColor(CampSide side)
 {
-    //return _context.gameConfig().display.chess_border_color;
+    return _context.gameConfig().display.chess_border_color;
     
-    switch (side)
-    {
-    case CampSide::Officer: return _context.gameConfig().display.chess_officer_ground_color;
-    case CampSide::Rebel: return _context.gameConfig().display.chess_rebel_ground_color;
-    case CampSide::Gangster: return _context.gameConfig().display.chess_gangster_ground_color;
-    case CampSide::Civilian: return _context.gameConfig().display.chess_civil_ground_color;
-    default: return _context.gameConfig().display.chess_border_color;
-    }
+    //switch (side)
+    //{
+    //case CampSide::Officer: return _context.gameConfig().display.chess_officer_ground_color;
+    //case CampSide::Rebel: return _context.gameConfig().display.chess_rebel_ground_color;
+    //case CampSide::Gangster: return _context.gameConfig().display.chess_gangster_ground_color;
+    //case CampSide::Civilian: return _context.gameConfig().display.chess_civil_ground_color;
+    //default: return _context.gameConfig().display.chess_border_color;
+    //}
 }
 
 Color RenderSystem::getFontColor(CampSide side)
@@ -31,7 +31,6 @@ Color RenderSystem::getFontColor(CampSide side)
 
 Color RenderSystem::getGroundColor(CampSide side)
 {
-    /*
     switch (side)
     {
     case CampSide::Officer: return _context.gameConfig().display.chess_officer_ground_color;
@@ -40,8 +39,6 @@ Color RenderSystem::getGroundColor(CampSide side)
     case CampSide::Civilian: return _context.gameConfig().display.chess_civil_ground_color;
     default: return Color::White;
     } 
-    return Color::White;
-    */
     return Color::White;
 }
 
@@ -316,7 +313,26 @@ void RenderSystem::drawSkillEffect()
     for(auto& ent : lightning_view)
     {
         auto& disp = lightning_view.get<CompLightningDisplay>(ent);
-        painter.drawLightningData(disp.color, -_context.camera().getPos(), disp.data, disp.thickness);
+
+        // 跟随源实体的当前位置（含视觉偏移）
+        Vec2 delta = { 0.0f, 0.0f };
+        if (disp.source != entt::null)
+        {
+            if (auto* srcTrans = _context.registry().try_get<CompTransform>(disp.source))
+            {
+                delta = (srcTrans->position + srcTrans->visual_offset) - disp.begin;
+            }
+        }
+
+        // data 存的是世界坐标，绘制前逐点做相机投影
+        std::vector<Vec2> screenData;
+        screenData.reserve(disp.data.size());
+        for (const auto& point : disp.data)
+        {
+            screenData.push_back(camera.projectPoint(point + delta));
+        }
+
+        painter.drawLightningData(disp.color, Vec2{ 0.0f, 0.0f }, screenData, disp.thickness);
     }
 
     auto projectile_view = _context.registry().view<CompTransform, CompProjectileDisplay>();
@@ -397,7 +413,7 @@ void RenderSystem::drawRank()
         const auto& transform = ent_view.get<CompTransform>(ent);
         const auto& comm = ent_view.get<CompComm>(ent);
         const auto& display = ent_view.get<CompDisplay>(ent);
-        if (comm.type != ObjectType::Npc || !display.visible)
+        if (comm.type != ObjectType::Role || !display.visible)
         {
             continue;
         }

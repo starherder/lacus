@@ -346,14 +346,64 @@ void ImFormDebug::drawEffectWindow()
     ImGui::Text("target: %u", (unsigned)_selectEntity);
     ImGui::Separator();
 
-    // 列出所有配置的特效，点击应用到当前选中对象
     const auto& effects = EffectManager::inst().effects();
+
+    _effectNames.clear();
+    _effectNamePtrs.clear();
     for (const auto& effect : effects)
     {
-        if (ImGui::Button(effect.first.c_str()))
-        {
-            EffectManager::inst().createEffectOnEntity(_selectEntity, effect.first);
-        }
+        _effectNames.push_back(effect.first);
+    }
+    for (auto& name : _effectNames)
+    {
+        _effectNamePtrs.push_back(name.c_str());
+    }
+
+    if (_effectNames.empty())
+    {
+        ImGui::Text("no effects");
+        ImGui::End();
+        return;
+    }
+
+    if (_selectEffectIndex < 0 || _selectEffectIndex >= (int)_effectNames.size())
+    {
+        _selectEffectIndex = 0;
+    }
+
+    ImGui::ListBox("##effects", &_selectEffectIndex, _effectNamePtrs.data(), (int)_effectNamePtrs.size(), 12);
+
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+
+    const bool hasSelection = _selectEffectIndex >= 0 && _selectEffectIndex < (int)_effectNames.size();
+    std::string selectedName;
+    if (hasSelection)
+    {
+        selectedName = _effectNames[_selectEffectIndex];
+    }
+
+    const ImVec2 buttonSize(120.0f, ImGui::GetFrameHeight() * 2.0f);
+
+    ImGui::BeginDisabled(!hasSelection);
+
+    if (ImGui::Button("start", buttonSize))
+    {
+        EffectManager::inst().createEffectOnEntity(_selectEntity, selectedName);
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("stop", buttonSize))
+    {
+        EffectManager::inst().removeEffectFromEntity(_selectEntity, selectedName);
+    }
+
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    if (ImGui::Button("reload", buttonSize))
+    {
+        EffectManager::inst().reload();
+        _selectEffectIndex = 0;
     }
 
     ImGui::End();
@@ -422,7 +472,7 @@ void ImFormDebug::drawStoryWindow()
     for (auto ent : view)
     {
         const auto& comm = view.get<CompComm>(ent);
-        if (comm.type != ObjectType::Npc)
+        if (comm.type != ObjectType::Role)
         {
             continue;
         }
@@ -648,7 +698,7 @@ void ImFormDebug::roleExecSkill(entt::entity skill)
         }
 
         auto pCompComm = _context->registry().try_get<CompComm>(target);
-        if (pCompComm && pCompComm->type == ObjectType::Npc)  {
+        if (pCompComm && pCompComm->type == ObjectType::Role)  {
             
             _context->dispatcher().trigger(EvtMotionSwitchState{ _selectEntity, MotionState::Paused});
             _context->dispatcher().trigger(EvtCastSkillToObject{_selectEntity, target, skill});

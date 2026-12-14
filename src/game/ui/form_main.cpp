@@ -63,6 +63,7 @@ FormMain::FormMain(const std::string& name, GameContext& context) : FormLogicBas
     _lblObjDex = getWidget<Label>("lbl_obj_dex");
     _lblObjMet = getWidget<Label>("lbl_obj_met");
     _lblBribePrice = getWidget<Label>("lbl_bribe_price");
+    _lblSystemTip = getWidget<Label>("txt_system_tip");
     _btnBribe = getWidget<Button>("btn_bribe");
     if (_btnBribe)
     {
@@ -242,7 +243,7 @@ void FormMain::updateBribeTools(entt::entity obj)
 {
     auto bribe = _context.registry().try_get<CompBribe>(obj);
     auto comm = _context.registry().try_get<CompComm>(obj);
-    const bool showBribe = bribe && comm && comm->type == ObjectType::Npc && comm->side != CampSide::Gangster;
+    const bool showBribe = bribe && comm && comm->type == ObjectType::Role && comm->side != CampSide::Gangster;
     if (_vlayBribe)
     {
         _vlayBribe->setVisible(showBribe);
@@ -372,7 +373,7 @@ void FormMain::onBribeRole(Button* btn)
 
     auto bribe = _context.registry().try_get<CompBribe>(_selectedObject);
     auto comm = _context.registry().try_get<CompComm>(_selectedObject);
-    if (!bribe || !comm || comm->type != ObjectType::Npc || comm->side == CampSide::Gangster)
+    if (!bribe || !comm || comm->type != ObjectType::Role || comm->side == CampSide::Gangster)
     {
         return;
     }

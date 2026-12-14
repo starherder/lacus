@@ -45,29 +45,30 @@ namespace game
 				continue;
 			}
 
-			for (auto& instance : compEffect.effects)
+			for (auto& effect : compEffect.effects)
 			{
-				if (instance.effect)
+				if (effect)
 				{
-					instance.effect->update(delta);
+					effect->update(delta);
+					effect->tickEvents(delta);
 				}
 			}
 
 			bool destroyOwner = false;
 			auto it = std::remove_if(compEffect.effects.begin(), compEffect.effects.end(),
-				[&destroyOwner](const EffectInstance& instance)
+				[&destroyOwner](const std::shared_ptr<IEffect>& effect)
 				{
-					if (!instance.effect)
+					if (!effect)
 					{
 						return true;
 					}
 
-					if (!instance.effect->done())
+					if (!effect->isFinished())
 					{
 						return false;
 					}
 
-					destroyOwner = destroyOwner || instance.effect->destroyOwnerOnFinish();
+					destroyOwner = destroyOwner || effect->destroyOwnerOnFinish();
 					return true;
 				});
 			compEffect.effects.erase(it, compEffect.effects.end());

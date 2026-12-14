@@ -9,6 +9,8 @@
 #include "game/ecs/comm_comp.h"
 #include "nlohmann/json_fwd.hpp"
 
+#include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -30,33 +32,19 @@ namespace game
         float alpha_mul = 1.0f;
     };
 
-    struct EffectInstance
-    {
-        EffectInstance() = default;
-        EffectInstance(std::string effectName, std::shared_ptr<IEffect> effectPtr)
-            : name(std::move(effectName)), effect(std::move(effectPtr))
-        {
-        }
-
-        EffectInstance(const EffectInstance&) = default;
-        EffectInstance& operator=(const EffectInstance&) = default;
-        EffectInstance(EffectInstance&&) noexcept = default;
-        EffectInstance& operator=(EffectInstance&&) noexcept = default;
-
-        std::string name;
-        std::shared_ptr<IEffect> effect = nullptr;
-    };
-
     // 特效组件
     struct CompEffect
     {
-        std::vector<EffectInstance> effects;
+        // 每个元素是一个特效实例，名字保存在 IEffect::name() 里
+        std::vector<std::shared_ptr<IEffect>> effects;
     };
 
 
     // 特效基类：保存通用上下文、目标和生命周期状态
     class IEffect
     {
+        using EventHandler = std::function<void(const std::string&, int)>;
+        using EventHandlerList = std::vector<EventHandler>;
     public:
         IEffect(entt::entity ent) : _ownerEntity(ent) { }
         virtual ~IEffect() = default;
@@ -70,25 +58,56 @@ namespace game
 
         void setTarget(entt::entity target);
 
+        void setName(std::string name) { _name = std::move(name); }
+        const std::string& name() const { return _name; }
+
+        // 开始播放（重置运行状态）
+        virtual void start();
+
+        // 强制结束：回滚到初值并标记完成
+        virtual void stop();
+
+        void load(const nJson& json) { fromJson(json); init(); }
+
         virtual void update(float seconds);
 
-        virtual void fromJson(const nJson& json);
-        virtual void applyInitialState();
+        bool isLoop() const { return _loop; }
+        virtual bool isFinished() const { return _finished; }
 
-        virtual bool done() const { return _finished; }
-
-        bool loop() const { return _loop; }
         bool destroyOwnerOnFinish() const { return _destroyOwnerOnFinish; }
 
         template<typename T, typename Func>
         void forEachSubEffect(Func&& func);
 
+        // 加事件回调
+        void addEventHandler(const std::string& event, EventHandler func);
+
+        // 推进事件计时并触发到点的事件（由 EffectSystem 每帧调用）
+        void tickEvents(float seconds);
+
     protected:
+        virtual void fromJson(const nJson& json);
+        virtual void init();
+
+        // 回滚自身状态（stop / 提前移除时调用）
+        virtual void onStop() { }
+
         void resetState();
-        void finish() { _finished = true; }
+        void finish();
+
+        friend class EffectGroup;
 
     protected:
         std::vector<EffectUniquePtr> _subEffects;
+
+        // 配置的事件（事件名 + 触发时间 ms）及已触发标记
+        std::vector<std::pair<std::string, int>> _events;
+        std::vector<bool> _eventTriggered;
+        float _elapsedMs = 0.0f;
+
+        std::map<std::string, EventHandlerList> _eventHandlers;
+
+        std::string _name;
 
         entt::entity _ownerEntity;
         entt::entity _targetEntity = entt::null;
@@ -132,6 +151,7 @@ namespace game
             Sequence,
             Parallel,
         };
+
     public:
         EffectGroup(entt::entity ent) : IEffect(ent) { }
         virtual ~EffectGroup() { }
@@ -139,7 +159,11 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
-        void applyInitialState() override;
+        void init() override;
+
+        void start() override;
+
+        void onStop() override;
 
     private:
         void addSubEffect(const nJson& json);
@@ -178,6 +202,8 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
+        void onStop() override;
+
     private:
         std::string _particleName;
 
@@ -197,6 +223,8 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
+
+        void onStop() override;
 
     private:
         void destroyDisplay();
@@ -221,9 +249,14 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
+        // 提前移除时把视觉偏移回滚到起始值
+        void onStop() override;
+
     private:
         Vec2 _delta;
-        Vec2 _startPos;
+
+        // 本特效已经加到 visual_offset 上的量，用于增量叠加和回滚
+        Vec2 _applied;
 
         int _during = 0;
         std::string _ease;
@@ -241,9 +274,12 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
-        void applyInitialState() override;
+        void start() override;
+
+        void onStop() override;
 
     private:
+        Vec2 _origin = {1.0f, 1.0f};
         Vec2 _from = {1.0f, 1.0f};
         Vec2 _to = {1.0f, 1.0f};
 
@@ -263,6 +299,10 @@ namespace game
         void update(float seconds) override;
 
         void fromJson(const nJson& json) override;
+
+        void start() override;
+
+        void onStop() override;
 
     private:
         // 目标角度（弧度），配置里写单个角度值
@@ -290,7 +330,14 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
+        void start() override;
+
+        void onStop() override;
+
     private:
+        Color _originColor = Color::White;
+        bool _originOverride = false;
+
         int _interval = 120;
         int _during = 0;
         float _elapsed = 0.0f;
@@ -310,7 +357,14 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
+        void start() override;
+
+        void onStop() override;
+
     private:
+        Color _originColor = Color::White;
+        bool _originOverride = false;
+
         Color _to = Color::White;
 
         int _during = 0;
@@ -331,7 +385,13 @@ namespace game
 
         void fromJson(const nJson& json) override;
 
+        void start() override;
+
+        void onStop() override;
+
     private:
+        float _originAlpha = 1.0f;
+
         float _to = 1.0f;
 
         int _during = 0;
